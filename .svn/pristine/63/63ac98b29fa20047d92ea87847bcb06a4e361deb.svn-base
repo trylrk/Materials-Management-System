@@ -1,0 +1,561 @@
+<template>
+  <view class="page-container">
+    <view class="header-box">
+      <view class="status-bar"></view>
+      <view class="header-content">
+        <view class="icon-btn" @click="handleBack">
+          <uni-icons type="left" size="20" color="#ffffff"></uni-icons>
+        </view>
+        <text class="header-title">{{ isEdit ? '编辑项目' : '新增项目' }}</text>
+        <view class="header-placeholder"></view>
+      </view>
+      <view class="header-wave">
+        <view class="wave-fill"></view>
+      </view>
+    </view>
+
+    <scroll-view class="main-content" scroll-y>
+      <view class="content-area">
+        <view class="form-card">
+          <view class="form-block">
+            <view class="block-header">
+              <view class="block-indicator"></view>
+              <text class="block-title">基本信息</text>
+            </view>
+
+            <view class="form-section">
+              <text class="section-label">项目名称</text>
+              <view class="input-box">
+                <input
+                  class="custom-input"
+                  v-model="formData.name"
+                  placeholder="请输入项目名称"
+                  placeholder-class="input-placeholder"
+                />
+              </view>
+            </view>
+
+            <view class="form-section">
+              <text class="section-label">项目编号</text>
+              <view class="input-box">
+                <input
+                  class="custom-input"
+                  v-model="formData.code"
+                  placeholder="请输入项目编号"
+                  placeholder-class="input-placeholder"
+                />
+              </view>
+            </view>
+          </view>
+
+          <view class="form-block">
+            <view class="block-header">
+              <view class="block-indicator"></view>
+              <text class="block-title">负责人信息</text>
+            </view>
+
+            <view class="form-grid">
+              <view class="form-section grid-item">
+                <text class="section-label">项目负责人</text>
+                <view class="input-box">
+                  <picker @change="onUserChange" :value="userIndex" :range="userList" range-key="nickname">
+                    <view class="picker-content">
+                      <text :class="['picker-text', !formData.managerName ? 'input-placeholder' : '']">
+                        {{ formData.managerName || '请选择负责人' }}
+                      </text>
+                      <uni-icons type="right" size="16" color="#94a3b8"></uni-icons>
+                    </view>
+                  </picker>
+                </view>
+              </view>
+
+              <view class="form-section grid-item">
+                <text class="section-label">联系电话</text>
+                <view class="input-box">
+                  <input
+                    class="custom-input"
+                    v-model="formData.managerPhone"
+                    placeholder="请输入电话号码"
+                    type="number"
+                    maxlength="11"
+                    placeholder-class="input-placeholder"
+                  />
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <view class="form-block">
+            <view class="block-header">
+              <view class="block-indicator"></view>
+              <text class="block-title">时间安排</text>
+            </view>
+
+            <view class="form-grid">
+              <view class="form-section grid-item">
+                <text class="section-label">开始时间</text>
+                <view class="input-box">
+                  <picker mode="date" :value="formData.startTime" @change="onStartTimeChange">
+                    <view class="picker-content">
+                      <text :class="['picker-text', !formData.startTime ? 'input-placeholder' : '']">
+                        {{ formData.startTime || '请选择日期' }}
+                      </text>
+                      <uni-icons type="right" size="16" color="#94a3b8"></uni-icons>
+                    </view>
+                  </picker>
+                </view>
+              </view>
+
+              <view class="form-section grid-item">
+                <text class="section-label">结束时间</text>
+                <view class="input-box">
+                  <picker mode="date" :value="formData.endTime" @change="onEndTimeChange">
+                    <view class="picker-content">
+                      <text :class="['picker-text', !formData.endTime ? 'input-placeholder' : '']">
+                        {{ formData.endTime || '请选择日期' }}
+                      </text>
+                      <uni-icons type="right" size="16" color="#94a3b8"></uni-icons>
+                    </view>
+                  </picker>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+<!--        <view class="footer-area">
+          <view class="cancel-btn" @click="handleBack">放弃编辑并返回</view>
+        </view> -->
+        <view class="bottom-spacer"></view>
+      </view>
+    </scroll-view>
+
+    <view class="bottom-bar">
+      <view class="bottom-action secondary" @click="handleBack">取消</view>
+      <button class="bottom-action primary" @click="handleSave" :loading="saving">保存</button>
+    </view>
+  </view>
+</template>
+
+<script>
+import { getProject, createProject, updateProject } from '@/api/wms/project.js'
+import { getSimpleUserList } from '@/api/system/user.js'
+
+export default {
+  data() {
+    return {
+      projectId: null,
+      isEdit: false,
+      saving: false,
+      formData: {
+        name: '',
+        code: '',
+        managerName: '',
+        managerPhone: '',
+        projectStatus: 0,
+        startTime: '',
+        endTime: '',
+        remark: ''
+      },
+      userList: [],
+      userIndex: -1
+    }
+  },
+  onLoad(options) {
+    if (options.id) {
+      this.projectId = parseInt(options.id)
+      this.isEdit = true
+      this.loadProjectDetail()
+    }
+    this.loadUserList()
+  },
+  methods: {
+    async loadUserList() {
+      try {
+        const res = await getSimpleUserList()
+        this.userList = res.data || res || []
+      } catch (error) {
+        console.error('加载用户列表失败:', error)
+      }
+    },
+
+    async loadProjectDetail() {
+      try {
+        uni.showLoading({ title: '加载中...' })
+        const res = await getProject(this.projectId)
+        const data = res.data || res
+
+        this.formData = {
+          id: data.id,
+          name: data.name || '',
+          code: data.code || '',
+          managerName: data.managerName || '',
+          managerPhone: data.managerPhone || '',
+          projectStatus: data.projectStatus || 0,
+          startTime: data.startTime ? this.formatDateToString(data.startTime) : '',
+          endTime: data.endTime ? this.formatDateToString(data.endTime) : '',
+          remark: data.remark || ''
+        }
+
+        if (this.userList.length > 0 && this.formData.managerName) {
+          const idx = this.userList.findIndex((u) => u.nickname === this.formData.managerName)
+          if (idx !== -1) {
+            this.userIndex = idx
+          }
+        }
+      } catch (error) {
+        console.error('加载项目详情失败:', error)
+      } finally {
+        uni.hideLoading()
+      }
+    },
+
+    onUserChange(e) {
+      const index = e.detail.value
+      this.userIndex = index
+      const selectedUser = this.userList[index]
+      this.formData.managerName = selectedUser.nickname
+      if (selectedUser.mobile && !this.formData.managerPhone) {
+        this.formData.managerPhone = selectedUser.mobile
+      }
+    },
+
+    formatDateToString(timestamp) {
+      if (!timestamp) return ''
+      const date = new Date(timestamp)
+      const year = date.getFullYear()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    },
+
+    onStartTimeChange(e) {
+      this.formData.startTime = e.detail.value
+    },
+
+    onEndTimeChange(e) {
+      this.formData.endTime = e.detail.value
+    },
+
+    validateForm() {
+      if (!this.formData.name) {
+        uni.showToast({ title: '请输入项目名称', icon: 'none' })
+        return false
+      }
+      if (!this.formData.code) {
+        uni.showToast({ title: '请输入项目编号', icon: 'none' })
+        return false
+      }
+      if (!this.formData.managerName) {
+        uni.showToast({ title: '请选择负责人', icon: 'none' })
+        return false
+      }
+      if (!this.formData.managerPhone) {
+        uni.showToast({ title: '请输入联系电话', icon: 'none' })
+        return false
+      }
+      const phoneReg = /^1[3-9]\d{9}$/
+      if (!phoneReg.test(this.formData.managerPhone)) {
+        uni.showToast({ title: '请输入正确的手机号', icon: 'none' })
+        return false
+      }
+      return true
+    },
+
+    async handleSave() {
+      if (!this.validateForm()) return
+      if (this.saving) return
+
+      this.saving = true
+
+      try {
+        const submitData = { ...this.formData }
+
+        if (submitData.startTime) {
+          submitData.startTime = new Date(submitData.startTime + ' 00:00:00').getTime()
+        } else {
+          submitData.startTime = null
+        }
+
+        if (submitData.endTime) {
+          submitData.endTime = new Date(submitData.endTime + ' 23:59:59').getTime()
+        } else {
+          submitData.endTime = null
+        }
+
+        if (!this.isEdit) {
+          delete submitData.id
+        }
+
+        if (this.isEdit) {
+          await updateProject(submitData)
+          uni.showToast({ title: '更新成功', icon: 'success' })
+        } else {
+          await createProject(submitData)
+          uni.showToast({ title: '创建成功', icon: 'success' })
+        }
+
+        setTimeout(() => {
+          uni.navigateBack({ delta: 1 })
+        }, 1500)
+      } catch (error) {
+        console.error('保存失败:', error)
+      } finally {
+        this.saving = false
+      }
+    },
+
+    handleBack() {
+      const pages = getCurrentPages()
+      if (pages.length > 1) {
+        uni.navigateBack({ delta: 1 })
+      } else {
+        uni.reLaunch({ url: '/pages/index' })
+      }
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.page-container {
+  min-height: 100vh;
+  background: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+}
+
+.header-box {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  box-shadow: 0 12rpx 32rpx rgba(37, 99, 235, 0.22);
+  z-index: 1000;
+}
+
+.status-bar {
+  height: var(--status-bar-height);
+  width: 100%;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 28rpx 16rpx;
+}
+
+.icon-btn {
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.header-title {
+  flex: 1;
+  text-align: center;
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.header-placeholder {
+  width: 120rpx;
+}
+
+.header-wave {
+  height: 24rpx;
+  position: relative;
+  overflow: hidden;
+}
+
+.wave-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48rpx;
+  background: #f1f5f9;
+  border-radius: 50% 50% 0 0;
+}
+
+.main-content {
+  flex: 1;
+  height: 0;
+}
+
+.content-area {
+  padding: 24rpx 28rpx 64rpx;
+}
+
+.form-card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  box-shadow: 0 12rpx 30rpx rgba(15, 23, 42, 0.06);
+}
+
+.form-block {
+  margin-bottom: 32rpx;
+}
+
+.form-block:last-child {
+  margin-bottom: 0;
+}
+
+.block-header {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-bottom: 24rpx;
+}
+
+.block-indicator {
+  width: 6rpx;
+  height: 30rpx;
+  border-radius: 3rpx;
+  background: linear-gradient(180deg, #0ea5e9, #2563eb);
+}
+
+.block-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.form-section {
+  margin-bottom: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.form-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #475569;
+  margin-left: 8rpx;
+}
+
+.form-grid {
+  display: flex;
+  gap: 20rpx;
+  align-items: flex-start;
+}
+
+.grid-item {
+  flex: 1;
+  width: 0;
+}
+
+.input-box {
+  width: 100%;
+}
+
+.custom-input,
+.picker-content {
+  width: 100%;
+  min-height: 88rpx;
+  background: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 18rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: #0f172a;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+
+.picker-content {
+  justify-content: space-between;
+}
+
+.picker-text {
+  flex: 1;
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.input-placeholder {
+  color: #94a3b8;
+}
+
+.footer-area {
+  padding: 28rpx 0 0;
+}
+
+.bottom-spacer {
+  height: 160rpx;
+}
+
+.cancel-btn {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #ef4444;
+  background: #ffffff;
+  border: 1rpx solid #fecaca;
+  border-radius: 44rpx;
+  box-shadow: 0 10rpx 24rpx rgba(15, 23, 42, 0.05);
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 20rpx;
+  padding: 16rpx 28rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-top: 1rpx solid #e2e8f0;
+  z-index: 100;
+}
+
+.bottom-action {
+  flex: 1;
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.bottom-action.secondary {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.bottom-action.primary {
+  margin: 0;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+}
+
+.bottom-action.primary::after {
+  border: none;
+}
+
+@media (max-width: 640px) {
+  .form-grid {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .grid-item {
+    width: 100%;
+  }
+}
+</style>

@@ -1,0 +1,51 @@
+package cn.iocoder.yudao.module.wms.service.reminder;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.wms.controller.admin.reminder.vo.WmsReminderPageReqVO;
+import cn.iocoder.yudao.module.wms.controller.admin.reminder.vo.WmsReminderSaveReqVO;
+import cn.iocoder.yudao.module.wms.dal.dataobject.reminder.WmsReminderDO;
+
+/**
+ * Reminder service.
+ */
+public interface WmsReminderService {
+
+    /**
+     * Create a reminder.
+     *
+     * @param createReqVO create request
+     * @return reminder id
+     */
+    Long createReminder(WmsReminderSaveReqVO createReqVO);
+
+    /**
+     * Update a reminder.
+     *
+     * @param updateReqVO update request
+     */
+    void updateReminder(WmsReminderSaveReqVO updateReqVO);
+
+    /**
+     * Delete a reminder.
+     *
+     * @param id reminder id
+     */
+    void deleteReminder(Long id);
+
+    /**
+     * Get a reminder.
+     *
+     * @param id reminder id
+     * @return reminder data
+     */
+    WmsReminderDO getReminder(Long id);
+
+    /**
+     * Query reminders by page.
+     *
+     * @param pageReqVO page request
+     * @return page result
+     */
+    PageResult<WmsReminderDO> getReminderPage(WmsReminderPageReqVO pageReqVO);
+
+}

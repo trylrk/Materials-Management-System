@@ -1,0 +1,207 @@
+@charset "UTF-8";
+/**
+ * uni-app内置的常用样式变量
+ */
+/* 行为相关颜色 */
+/* 文字基本颜色 */
+/* 背景颜色 */
+/* 边框颜色 */
+/* 尺寸变量 */
+/* 文字尺寸 */
+/* 图片尺寸 */
+/* Border Radius */
+/* 水平间距 */
+/* 垂直间距 */
+/* 透明度 */
+/* 文章场景相关 */
+.container.data-v-51b5538d {
+  min-height: 100vh;
+  background-color: #f8fafc;
+  padding-bottom: 120rpx;
+}
+.header.data-v-51b5538d {
+  background-color: #ffffff;
+  padding: 24rpx 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+.header-left.data-v-51b5538d {
+  display: flex;
+  align-items: center;
+}
+.logo.data-v-51b5538d {
+  width: 64rpx;
+  height: 64rpx;
+  background-color: #135bec;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+}
+.header-title.data-v-51b5538d {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+.module-section.data-v-51b5538d {
+  padding: 24rpx 32rpx;
+}
+.section-title.data-v-51b5538d {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+.title-bar.data-v-51b5538d {
+  width: 4rpx;
+  height: 32rpx;
+  background-color: #135bec;
+  border-radius: 2px;
+  margin-right: 16rpx;
+}
+.title-text.data-v-51b5538d {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.grid-container.data-v-51b5538d {
+  background-color: #ffffff;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  display: flex;
+  flex-wrap: wrap;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+.grid-item.data-v-51b5538d {
+  width: 25%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  margin-bottom: 24rpx;
+}
+.grid-icon.data-v-51b5538d {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16rpx;
+}
+.grid-text.data-v-51b5538d {
+  font-size: 24rpx;
+  color: #475569;
+  text-align: center;
+}
+.badge.data-v-51b5538d {
+  position: absolute;
+  top: -8rpx;
+  right: 20rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  background-color: #ef4444;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8rpx;
+}
+.badge-text.data-v-51b5538d {
+  font-size: 20rpx;
+  color: #ffffff;
+  font-weight: 700;
+}
+/* 背景颜色类 */
+.bg-blue-50.data-v-51b5538d {
+  background-color: #eff6ff;
+}
+.text-blue-600.data-v-51b5538d {
+  color: #2563eb;
+}
+.bg-indigo-50.data-v-51b5538d {
+  background-color: #eef2ff;
+}
+.text-indigo-600.data-v-51b5538d {
+  color: #4f46e5;
+}
+.bg-sky-50.data-v-51b5538d {
+  background-color: #f0f9ff;
+}
+.text-sky-600.data-v-51b5538d {
+  color: #0284c7;
+}
+.bg-orange-50.data-v-51b5538d {
+  background-color: #fff7ed;
+}
+.text-orange-600.data-v-51b5538d {
+  color: #ea580c;
+}
+.bg-violet-50.data-v-51b5538d {
+  background-color: #f5f3ff;
+}
+.text-violet-600.data-v-51b5538d {
+  color: #7c3aed;
+}
+.bg-amber-50.data-v-51b5538d {
+  background-color: #fffbeb;
+}
+.text-amber-600.data-v-51b5538d {
+  color: #d97706;
+}
+.bg-emerald-50.data-v-51b5538d {
+  background-color: #ecfdf5;
+}
+.text-emerald-600.data-v-51b5538d {
+  color: #059669;
+}
+.bg-rose-50.data-v-51b5538d {
+  background-color: #fff1f2;
+}
+.text-rose-600.data-v-51b5538d {
+  color: #e11d48;
+}
+.bg-teal-50.data-v-51b5538d {
+  background-color: #f0fdfa;
+}
+.text-teal-600.data-v-51b5538d {
+  color: #0d9488;
+}
+.bg-pink-50.data-v-51b5538d {
+  background-color: #fdf2f8;
+}
+.text-pink-600.data-v-51b5538d {
+  color: #db2777;
+}
+.bg-fuchsia-50.data-v-51b5538d {
+  background-color: #fdf4ff;
+}
+.text-fuchsia-600.data-v-51b5538d {
+  color: #c026d3;
+}
+.bg-cyan-50.data-v-51b5538d {
+  background-color: #ecfeff;
+}
+.text-cyan-600.data-v-51b5538d {
+  color: #0891b2;
+}
+.bg-lime-50.data-v-51b5538d {
+  background-color: #f7fee7;
+}
+.text-lime-600.data-v-51b5538d {
+  color: #65a30d;
+}
+.bg-slate-100.data-v-51b5538d {
+  background-color: #f1f5f9;
+}
+.text-slate-600.data-v-51b5538d {
+  color: #475569;
+}

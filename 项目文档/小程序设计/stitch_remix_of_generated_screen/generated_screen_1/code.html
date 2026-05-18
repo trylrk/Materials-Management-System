@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Profile Screen</title>
+<!-- Load Tailwind CSS v3 with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#135bec',
+            surface: '#f9fafb',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          borderRadius: {
+            'custom': '8px', // Based on ROUND_EIGHT
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="global-styles">
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Subtle saturation adjustment based on prompt saturation: 2 */
+    .saturated-bg {
+      filter: saturate(1.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+<!-- BEGIN: MainContainer -->
+<main class="max-w-md mx-auto min-h-screen flex flex-col pb-10">
+<!-- BEGIN: UserInfoCard -->
+<header class="bg-white px-6 pt-12 pb-8 rounded-b-3xl shadow-sm mb-6">
+<div class="flex items-center space-x-4" data-purpose="user-profile-header">
+<!-- User Avatar Container -->
+<div class="relative">
+<img alt="User Avatar" class="w-20 h-20 rounded-full object-cover border-4 border-primary/10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhz9Z7EOidjRphZwANHbafSj1P4PgLJU0TG9-0rmC4XhVCvIt3p7is2nzhe8rmkawz9Ap0qtBq2XUCApiK6_YTpSBvcOk5TjvXWAvTxzYz5r77b8wzuEvyW7lvh_kmGMTvwYHzymp_apIGFC8u9_HDuIp-VaTCcF9QTpZ4mFtKVSM7YGFsYAcHef-V32GFci1bOcgG794ww27xxfI1wGTT53HPgBP8bbhUARWwBux9fKjJzYH0BdJmah3ml7QZsste84HkXr6XsLc"/>
+<div class="absolute bottom-0 right-0 w-5 h-5 bg-green-500 border-2 border-white rounded-full"></div>
+</div>
+<!-- User Name and Details -->
+<div class="flex-1">
+<h1 class="text-2xl font-bold text-gray-900">Alex Johnson</h1>
+<p class="text-sm text-gray-500">Premium Member</p>
+</div>
+<!-- Edit Profile Button -->
+<button class="p-2 text-gray-400 hover:text-primary transition-colors">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</header>
+<!-- END: UserInfoCard -->
+<!-- BEGIN: SettingsList -->
+<section class="px-4 space-y-3" data-purpose="navigation-links">
+<!-- Individual Menu Items -->
+<div class="bg-white rounded-custom shadow-sm overflow-hidden">
+<!-- My Information -->
+<button class="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors border-b border-gray-100">
+<div class="flex items-center space-x-3">
+<div class="p-2 bg-blue-50 rounded-lg text-primary">
+<svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="font-medium text-gray-700">My Information</span>
+</div>
+<svg class="h-5 w-5 text-gray-300" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<!-- Settings -->
+<button class="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors border-b border-gray-100">
+<div class="flex items-center space-x-3">
+<div class="p-2 bg-gray-50 rounded-lg text-gray-600">
+<svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="font-medium text-gray-700">Settings</span>
+</div>
+<svg class="h-5 w-5 text-gray-300" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<!-- Feedback -->
+<button class="w-full flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
+<div class="flex items-center space-x-3">
+<div class="p-2 bg-purple-50 rounded-lg text-purple-600">
+<svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="font-medium text-gray-700">Feedback</span>
+</div>
+<svg class="h-5 w-5 text-gray-300" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+<!-- Log Out Button -->
+<div class="pt-4">
+<button class="w-full bg-white text-red-500 font-semibold py-4 rounded-custom shadow-sm hover:bg-red-50 transition-colors flex items-center justify-center space-x-2">
+<svg class="h-5 w-5" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Log Out</span>
+</button>
+</div>
+</section>
+<!-- END: SettingsList -->
+<!-- BEGIN: FooterBranding -->
+<footer class="mt-auto py-8 text-center" data-purpose="app-version">
+<p class="text-xs text-gray-400 font-medium uppercase tracking-widest">Version 2.4.0</p>
+</footer>
+<!-- END: FooterBranding -->
+</main>
+<!-- END: MainContainer -->
+</body></html>

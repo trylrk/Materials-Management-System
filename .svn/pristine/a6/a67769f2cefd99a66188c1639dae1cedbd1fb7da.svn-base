@@ -1,0 +1,253 @@
+<template>
+  <view class="container">
+    <view class="header">
+      <uni-icons type="left" size="20" color="#64748b" @click="goBack" />
+      <text class="title">工具借用申请</text>
+    </view>
+
+    <scroll-view class="content" scroll-y>
+      <view class="form-card">
+        <view class="form-item">
+          <text class="label">选择工具</text>
+          <picker :value="toolIndex" :range="toolOptions" range-key="label" @change="onToolChange">
+            <view class="picker-value">
+              <text>{{ selectedToolLabel || '请选择工具' }}</text>
+              <uni-icons type="right" size="14" color="#94a3b8" />
+            </view>
+          </picker>
+        </view>
+
+        <view class="form-item">
+          <text class="label">选择项目</text>
+          <picker :value="projectIndex" :range="projectOptions" range-key="name" @change="onProjectChange">
+            <view class="picker-value">
+              <text>{{ selectedProjectName || '请选择所属项目' }}</text>
+              <uni-icons type="right" size="14" color="#94a3b8" />
+            </view>
+          </picker>
+        </view>
+
+        <view class="grid-row">
+          <view class="grid-item">
+            <text class="label">现有数量</text>
+            <view class="readonly">{{ selectedToolStock }}</view>
+          </view>
+          <view class="grid-item">
+            <text class="label">借用数量</text>
+            <input class="input" type="number" v-model="borrowNum" placeholder="输入数量" />
+          </view>
+        </view>
+
+        <view class="form-item">
+          <text class="label">借用日期</text>
+          <picker mode="date" :value="borrowDate" @change="onBorrowDateChange">
+            <view class="picker-value">
+              <text>{{ borrowDate || '请选择日期' }}</text>
+              <uni-icons type="calendar" size="14" color="#94a3b8" />
+            </view>
+          </picker>
+        </view>
+
+        <view class="form-item">
+          <text class="label">备注说明</text>
+          <input class="input" v-model="remark" placeholder="选填：描述借用说明" />
+        </view>
+      </view>
+
+      <view class="tips-card">
+        <view class="tips-icon"><uni-icons type="info" size="20" color="#1e40af" /></view>
+        <text class="tips-text">请核对借用信息，提交后将进入借用流程。</text>
+      </view>
+    </scroll-view>
+
+    <view class="footer">
+      <view class="submit-btn" @click="handleSubmit">
+        <uni-icons type="checkmarkempty" size="18" color="#fff" />
+        <text>确定申请</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script>
+import { getToolsSimpleList } from '@/api/wms/tools.js'
+import { createToolBorrow } from '@/api/wms/toolBorrow.js'
+import { getProjectSimpleList } from '@/api/wms/project.js'
+import { hasPerm, hasAnyPerm } from '@/utils/permission'
+import PERM from '@/utils/perm'
+
+export default {
+  data() {
+    return {
+      hasPerm: hasPerm,
+      hasAnyPerm: hasAnyPerm,
+      PERM: PERM,
+      toolOptions: [],
+      toolIndex: 0,
+      selectedToolId: null,
+      selectedToolLabel: '',
+      selectedToolName: '',
+      selectedToolStock: 0,
+
+      projectOptions: [],
+      projectIndex: 0,
+      selectedProjectId: null,
+      selectedProjectName: '',
+
+      borrowNum: '1',
+      borrowDate: '',
+      remark: ''
+    }
+  },
+  async onLoad(options) {
+    this.borrowDate = this.getCurrentDate()
+    await this.loadOptions()
+    if (options && options.toolId) {
+      const idx = this.toolOptions.findIndex(t => String(t.id) === String(options.toolId))
+      if (idx >= 0) {
+        this.toolIndex = idx
+        const tool = this.toolOptions[idx]
+        this.selectedToolId = tool.id
+        this.selectedToolName = tool.toolName
+        this.selectedToolLabel = tool.label
+        this.selectedToolStock = Number(tool.stockNum || 0)
+      }
+    }
+  },
+  methods: {
+    goBack() {
+      uni.navigateBack()
+    },
+    getCurrentDate() {
+      const now = new Date()
+      const year = now.getFullYear()
+      const month = String(now.getMonth() + 1).padStart(2, '0')
+      const day = String(now.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    },
+    getToolLabel(item) {
+      const specs = [item.spec1, item.spec2, item.spec3].filter(Boolean).join('*')
+      return specs ? `${item.toolName} (${specs})` : item.toolName
+    },
+    async loadOptions() {
+      try {
+        const [toolRes, projectRes] = await Promise.all([
+          getToolsSimpleList(),
+          getProjectSimpleList()
+        ])
+        const tools = toolRes.data || toolRes || []
+        const projects = projectRes.data || projectRes || []
+
+        const enabledTools = tools.filter(t => Number(t.status) !== 0)
+        this.toolOptions = enabledTools.map(item => ({
+          id: item.id,
+          toolName: item.toolName,
+          stockNum: Number(item.stockNum || 0),
+          status: item.status,
+          label: this.getToolLabel(item)
+        }))
+        this.projectOptions = projects
+
+        if (this.toolOptions.length > 0) {
+          const first = this.toolOptions[0]
+          this.toolIndex = 0
+          this.selectedToolId = first.id
+          this.selectedToolName = first.toolName
+          this.selectedToolLabel = first.label
+          this.selectedToolStock = Number(first.stockNum || 0)
+        }
+        this.projectIndex = 0
+        this.selectedProjectId = null
+        this.selectedProjectName = ''
+      } catch (error) {
+        console.error('加载下拉数据失败:', error)
+        uni.showToast({ title: '加载数据失败', icon: 'none' })
+      }
+    },
+    onToolChange(e) {
+      const index = Number(e.detail.value)
+      const tool = this.toolOptions[index]
+      if (!tool) return
+      this.toolIndex = index
+      this.selectedToolId = tool.id
+      this.selectedToolName = tool.toolName
+      this.selectedToolLabel = tool.label
+      this.selectedToolStock = Number(tool.stockNum || 0)
+    },
+    onProjectChange(e) {
+      const index = Number(e.detail.value)
+      const project = this.projectOptions[index]
+      if (!project) return
+      this.projectIndex = index
+      this.selectedProjectId = project.id
+      this.selectedProjectName = project.id ? project.name : ''
+    },
+    onBorrowDateChange(e) {
+      this.borrowDate = e.detail.value
+    },
+    async handleSubmit() {
+      const hasCreatePerm = hasAnyPerm([
+        PERM.WMS_TOOL_LOAN_CREATE,
+        'wms:toolLoan:create',
+        'wms:tool-borrow:create',
+        'wms:toolBorrow:create'
+      ])
+      if (!hasCreatePerm) {
+        uni.showToast({ title: '无借用权限，请联系管理员分配', icon: 'none' })
+        return
+      }
+      if (!this.selectedToolId) {
+        uni.showToast({ title: '请选择工具', icon: 'none' })
+        return
+      }
+      if (!this.selectedProjectId) {
+        uni.showToast({ title: '请选择所属项目', icon: 'none' })
+        return
+      }
+      const num = Number(this.borrowNum)
+      if (!num || num <= 0) {
+        uni.showToast({ title: '请输入有效借用数量', icon: 'none' })
+        return
+      }
+      if (num > Number(this.selectedToolStock || 0)) {
+        uni.showToast({ title: `借用数量不能超过库存(${this.selectedToolStock})`, icon: 'none' })
+        return
+      }
+
+      try {
+        await createToolBorrow({
+          toolId: this.selectedToolId,
+          toolName: this.selectedToolName,
+          borrowNum: num,
+          projectId: this.selectedProjectId || undefined,
+          returned: 0,
+          remark: this.remark || undefined
+        })
+        uni.showToast({ title: '借用成功', icon: 'success' })
+        setTimeout(() => uni.navigateBack(), 900)
+      } catch (error) {
+        console.error('借用失败:', error)
+      }
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.container { min-height: 100vh; background: #f8fafc; display: flex; flex-direction: column; }
+.header { height: 92rpx; background: #fff; border-bottom: 1rpx solid #e2e8f0; display: flex; align-items: center; padding: 0 20rpx; gap: 14rpx; }
+.title { font-size: 32rpx; font-weight: 700; color: #0f172a; }
+.content { flex: 1; padding: 24rpx; box-sizing: border-box; }
+.form-card { background: #fff; border: 1rpx solid #e2e8f0; border-radius: 20rpx; padding: 24rpx; }
+.form-item { margin-bottom: 18rpx; }
+.label { font-size: 24rpx; color: #64748b; display: block; margin-bottom: 10rpx; font-weight: 600; }
+.picker-value, .input, .readonly { min-height: 72rpx; border: 1rpx solid #e2e8f0; border-radius: 14rpx; background: #fff; padding: 0 18rpx; display: flex; align-items: center; justify-content: space-between; font-size: 26rpx; color: #334155; }
+.input { justify-content: flex-start; }
+.readonly { background: #f1f5f9; color: #0f172a; font-weight: 700; }
+.grid-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; margin-bottom: 18rpx; }
+.tips-card { margin-top: 24rpx; background: rgba(30,64,175,.08); border: 1rpx solid rgba(30,64,175,.15); border-radius: 20rpx; padding: 20rpx; display: flex; align-items: center; gap: 12rpx; }
+.tips-icon { width: 56rpx; height: 56rpx; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; }
+.tips-text { flex: 1; font-size: 22rpx; color: #475569; }
+.footer { padding: 20rpx 24rpx calc(20rpx + env(safe-area-inset-bottom)); background: #fff; border-top: 1rpx solid #e2e8f0; }
+.submit-btn { height: 84rpx; border-radius: 16rpx; background: #1e40af; display: flex; align-items: center; justify-content: center; color: #fff; gap: 8rpx; font-size: 30rpx; font-weight: 700; }
+</style>

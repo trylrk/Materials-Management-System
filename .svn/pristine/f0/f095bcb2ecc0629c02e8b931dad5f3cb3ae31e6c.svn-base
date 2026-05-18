@@ -1,0 +1,214 @@
+<template>
+  <view class="container">
+    <view class="header">
+      <view class="header-top">
+        <text class="title">工具借用记录</text>
+      </view>
+      <view class="search-wrap">
+        <uni-icons type="search" size="16" color="#94a3b8" />
+        <input
+          class="search-input"
+          v-model="searchQuery"
+          placeholder="搜索工具名称"
+          placeholder-class="search-placeholder"
+          @confirm="handleSearch"
+        />
+        <view class="search-btns">
+          <text class="search-btn" @click="handleSearch">搜索</text>
+          <text class="reset-btn" @click="handleReset">重置</text>
+        </view>
+      </view>
+    </view>
+
+    <scroll-view
+      class="list-container"
+      scroll-y
+      @scrolltolower="loadMore"
+      :refresher-enabled="true"
+      @refresherrefresh="onRefresh"
+      :refresher-triggered="isRefreshing"
+    >
+      <view class="borrow-card" v-for="item in borrowList" :key="item.id" :class="Number(item.returned) === 1 ? 'returned' : ''">
+        <view class="card-head">
+          <view class="left">
+            <view class="status" :class="Number(item.returned) === 1 ? 'status-returned' : 'status-borrowing'">
+              <text>{{ Number(item.returned) === 1 ? '已归还' : '未归还' }}</text>
+            </view>
+            <text class="tool-name">{{ item.toolName || ('工具#' + item.toolId) }}</text>
+            <text class="sub">借用数量：{{ item.borrowNum || 0 }}</text>
+          </view>
+          <view class="return-btn" v-if="Number(item.returned) !== 1" @click="goReturn(item)">
+            <uni-icons type="redo" size="14" color="#fff" />
+            <text>归还</text>
+          </view>
+        </view>
+
+        <view class="meta">
+          <text>项目：{{ getProjectName(item.projectId) }}</text>
+          <text>借用人：{{ userName }}</text>
+          <text>借用时间：{{ formatTime(item.borrowTime) }}</text>
+          <text v-if="Number(item.returned) === 1">归还时间：{{ formatTime(item.returnTime) }}</text>
+          <text v-if="item.remark">备注：{{ item.remark }}</text>
+        </view>
+      </view>
+
+      <view class="empty-state" v-if="!loading && borrowList.length === 0">
+        <text class="empty-text">暂无借还记录</text>
+      </view>
+
+      <view class="loading-more" v-if="borrowList.length > 0">
+        <text class="loading-text" v-if="loading">加载中...</text>
+        <text class="loading-text" v-else-if="noMore">没有更多了</text>
+      </view>
+    </scroll-view>
+
+    <view class="fab" @click="goBorrow">
+      <uni-icons type="plus" size="24" color="#fff" />
+    </view>
+  </view>
+</template>
+
+<script>
+import { getToolBorrowPage } from '@/api/wms/toolBorrow.js'
+import { getProjectSimpleList } from '@/api/wms/project.js'
+import store from '@/store'
+
+export default {
+  data() {
+    return {
+      searchQuery: '',
+      borrowList: [],
+      loading: false,
+      isRefreshing: false,
+      noMore: false,
+      pageNo: 1,
+      pageSize: 10,
+      total: 0,
+      projectOptions: [],
+      userName: ''
+    }
+  },
+  onShow() {
+    this.loadProjectOptions()
+    this.loadUserInfo()
+    this.onRefresh()
+  },
+  methods: {
+    formatTime(time) {
+      if (!time) return '-'
+      const date = new Date(time)
+      if (isNaN(date.getTime())) return String(time)
+      const year = date.getFullYear()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      const hour = String(date.getHours()).padStart(2, '0')
+      const minute = String(date.getMinutes()).padStart(2, '0')
+      return `${year}-${month}-${day} ${hour}:${minute}`
+    },
+    loadUserInfo() {
+      const userInfo = store.state.user
+      this.userName = userInfo.name || userInfo.nickname || '-'
+    },
+    getProjectName(projectId) {
+      if (!projectId) return '-'
+      const project = this.projectOptions.find(p => String(p.id) === String(projectId))
+      return project ? project.name : '-'
+    },
+    async loadProjectOptions() {
+      try {
+        const res = await getProjectSimpleList()
+        const projects = res.data || res || []
+        this.projectOptions = projects
+      } catch (error) {
+        console.error('加载项目列表失败:', error)
+      }
+    },
+    goBorrow() {
+      uni.navigateTo({ url: '/pages/tool/borrow' })
+    },
+    goReturn(item) {
+      uni.navigateTo({ url: `/pages/tool/returnForm?id=${item.id}` })
+    },
+    async loadData() {
+      if (this.loading) return
+      this.loading = true
+      try {
+        const params = {
+          pageNo: this.pageNo,
+          pageSize: this.pageSize,
+          toolName: this.searchQuery || undefined
+        }
+        const res = await getToolBorrowPage(params)
+        const data = res.data || res || {}
+        const list = data.list || data.rows || []
+        if (this.pageNo === 1) {
+          this.borrowList = list
+        } else {
+          this.borrowList = this.borrowList.concat(list)
+        }
+        this.total = data.total || 0
+        this.noMore = this.borrowList.length >= this.total
+      } catch (error) {
+        console.error('加载借还记录失败:', error)
+        uni.showToast({ title: '加载失败', icon: 'none' })
+      } finally {
+        this.loading = false
+        this.isRefreshing = false
+      }
+    },
+    handleSearch() {
+      this.pageNo = 1
+      this.noMore = false
+      this.loadData()
+    },
+    handleReset() {
+      this.searchQuery = ''
+      this.pageNo = 1
+      this.noMore = false
+      this.loadData()
+    },
+    onRefresh() {
+      this.isRefreshing = true
+      this.pageNo = 1
+      this.noMore = false
+      this.loadData()
+    },
+    loadMore() {
+      if (this.noMore || this.loading) return
+      this.pageNo++
+      this.loadData()
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.container { min-height: 100vh; background: #f4f7fa; }
+.header { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1rpx solid #e2e8f0; padding: 20rpx 24rpx 24rpx; }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18rpx; }
+.title { font-size: 36rpx; font-weight: 700; color: #0f172a; }
+.actions { display: flex; gap: 12rpx; }
+.icon-btn { width: 56rpx; height: 56rpx; border-radius: 50%; background: #f8fafc; display: flex; align-items: center; justify-content: center; }
+.search-wrap { height: 72rpx; border: 1rpx solid #e2e8f0; border-radius: 18rpx; background: #f8fafc; display: flex; align-items: center; gap: 12rpx; padding: 0 20rpx; }
+.search-input { flex: 1; font-size: 26rpx; color: #334155; }
+.search-placeholder { color: #94a3b8; }
+.search-btns { display: flex; gap: 8rpx; margin-left: 12rpx; }
+.search-btn { font-size: 22rpx; color: #fff; background: #1e40af; padding: 8rpx 16rpx; border-radius: 8rpx; }
+.reset-btn { font-size: 22rpx; color: #64748b; background: #f1f5f9; padding: 8rpx 16rpx; border-radius: 8rpx; }
+.list-container { height: calc(100vh - 170rpx); padding: 20rpx 24rpx 120rpx; box-sizing: border-box; }
+.borrow-card { background: #fff; border: 1rpx solid #e2e8f0; border-radius: 20rpx; padding: 24rpx; margin-bottom: 16rpx; }
+.returned { opacity: .85; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16rpx; }
+.left { flex: 1; }
+.status { display: inline-flex; padding: 4rpx 14rpx; border-radius: 10rpx; font-size: 20rpx; font-weight: 700; margin-bottom: 8rpx; }
+.status-borrowing { color: #0052cc; background: rgba(0,82,204,.12); }
+.status-returned { color: #64748b; background: #f1f5f9; }
+.tool-name { font-size: 30rpx; font-weight: 700; color: #0f172a; display: block; }
+.sub { margin-top: 6rpx; font-size: 22rpx; color: #64748b; display: block; }
+.return-btn { background: #0052cc; color: #fff; border-radius: 14rpx; padding: 10rpx 18rpx; display: flex; align-items: center; gap: 6rpx; font-size: 22rpx; }
+.meta { margin-top: 16rpx; padding-top: 12rpx; border-top: 1rpx solid #f1f5f9; display: flex; flex-direction: column; gap: 8rpx; font-size: 24rpx; color: #475569; }
+.empty-state { display: flex; justify-content: center; align-items: center; padding: 120rpx 0; }
+.empty-text,.loading-text { font-size: 24rpx; color: #94a3b8; }
+.loading-more { text-align: center; padding: 20rpx 0; }
+.fab { position: fixed; right: 28rpx; bottom: 36rpx; width: 92rpx; height: 92rpx; border-radius: 50%; background: #0052cc; display: flex; align-items: center; justify-content: center; box-shadow: 0 12rpx 24rpx rgba(0,82,204,.3); }
+</style>

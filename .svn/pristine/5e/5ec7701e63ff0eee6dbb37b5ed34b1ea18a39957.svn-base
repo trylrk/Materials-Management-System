@@ -1,0 +1,117 @@
+<template>
+  <Dialog title="BOM维护" v-model="dialogVisible" width="800px">
+    <div class="mb-4">
+      <span class="text-slate-500">产品：</span>
+      <span class="text-primary font-bold">{{ productData.name }}</span>
+    </div>
+
+    <el-button type="primary" size="small" @click="handleAddItem" class="mb-4">
+      <Icon class="mr-5px" icon="ep:plus" /> 添加材料
+    </el-button>
+
+    <el-table :data="bomList" border class="mb-4">
+      <el-table-column label="材料名称" prop="materialId" width="200">
+        <template #default="{ row }">
+          <el-input v-model="row.materialName" placeholder="请输入材料名称" />
+        </template>
+      </el-table-column>
+      <el-table-column label="单位" prop="unitId" width="150">
+        <template #default="{ row }">
+          <el-select v-model="row.unitId" placeholder="请选择单位" class="!w-full">
+            <el-option label="吨" :value="1" />
+            <el-option label="米" :value="2" />
+            <el-option label="个" :value="3" />
+            <el-option label="千克" :value="4" />
+          </el-select>
+        </template>
+      </el-table-column>
+      <el-table-column label="单品用量" prop="unitQty" width="150">
+        <template #default="{ row }">
+          <el-input-number v-model="row.unitQty" :min="0.001" :precision="3" controls-position="right" class="!w-full" />
+        </template>
+      </el-table-column>
+      <el-table-column label="备注" prop="remark">
+        <template #default="{ row }">
+          <el-input v-model="row.remark" placeholder="备注" />
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="80" align="center">
+        <template #default="{ $index }">
+          <el-button link type="danger" @click="handleRemoveItem($index)">
+            <Icon icon="ep:delete" />
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <template #footer>
+      <el-button @click="dialogVisible = false">取 消</el-button>
+      <el-button type="primary" @click="submitForm" :loading="formLoading">保 存</el-button>
+    </template>
+  </Dialog>
+</template>
+
+<script setup lang="ts">
+interface ProductVO {
+  id: number | undefined
+  name: string
+}
+
+interface BomItem {
+  id?: number
+  materialId: number | undefined
+  materialName?: string
+  unitId: number | undefined
+  unitName?: string
+  unitQty: number
+  remark?: string
+}
+
+const message = useMessage()
+
+const dialogVisible = ref(false)
+const formLoading = ref(false)
+const productData = ref<ProductVO>({ id: undefined, name: '' })
+const bomList = ref<BomItem[]>([])
+
+const emit = defineEmits(['success'])
+
+const open = async (product: ProductVO) => {
+  dialogVisible.value = true
+  productData.value = product
+  bomList.value = []
+}
+
+const handleAddItem = () => {
+  bomList.value.push({
+    materialId: undefined,
+    unitId: undefined,
+    unitQty: 0.001,
+    remark: ''
+  })
+}
+
+const handleRemoveItem = (index: number) => {
+  bomList.value.splice(index, 1)
+}
+
+const submitForm = async () => {
+  for (let i = 0; i < bomList.value.length; i++) {
+    const item = bomList.value[i]
+    if (!item.unitId) {
+      message.error(`第${i + 1}行单位不能为空`)
+      return
+    }
+    if (!item.unitQty || item.unitQty <= 0) {
+      message.error(`第${i + 1}行单品用量必须大于0`)
+      return
+    }
+  }
+
+  message.success('保存成功')
+  dialogVisible.value = false
+  emit('success')
+}
+
+defineExpose({ open })
+</script>

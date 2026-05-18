@@ -1,0 +1,847 @@
+<template>
+  <view class="page-container">
+    <!-- Form Content -->
+    <scroll-view scroll-y class="form-scroll">
+      <view class="form-content">
+        <!-- Basic Info Section -->
+        <view class="form-section">
+          <view class="section-title">基本信息</view>
+          <view class="form-card">
+            <view class="form-item">
+              <view class="item-label">
+                <text class="label-text">入库日期</text>
+                <text class="required">*</text>
+              </view>
+              <picker mode="date" :value="formData.inDate" @change="onDateChange">
+                <view class="picker-value-box">
+                  <text :class="formData.inDate ? 'value-text' : 'placeholder-text'">
+                    {{ formData.inDate || '请选择日期' }}
+                  </text>
+                </view>
+              </picker>
+            </view>
+            <view class="form-item vertical">
+              <view class="item-label">
+                <text class="label-text">备注</text>
+              </view>
+              <textarea 
+                class="remark-input" 
+                v-model="formData.remark" 
+                placeholder="请输入入库单备注信息（选填）" 
+                auto-height
+              />
+            </view>
+          </view>
+        </view>
+
+        <!-- Items Section -->
+        <view class="form-section">
+          <view class="section-header">
+            <view class="section-title">材料明细 ({{ formData.items.length }})</view>
+            <view class="add-item-link" @click="openMaterialPicker">
+              <text>添加材料</text>
+            </view>
+          </view>
+
+          <view v-if="formData.items.length > 0">
+            <view v-for="(item, index) in formData.items" :key="index" class="item-edit-card">
+              <view class="item-card-header">
+                <text class="item-index">#{{ index + 1 }}</text>
+                <view class="remove-btn" @click="removeItem(index)">
+                  <text class="material-symbols-outlined">删除</text>
+                </view>
+              </view>
+              
+              <view class="item-body">
+                <!-- 材料头部：名称与类型 -->
+                <view class="item-name-block">
+                  <text class="item-name">{{ item.materialName }}</text>
+                  <view class="type-tag" :class="item.materialType === 1 ? 'tag-primary' : 'tag-muted'">
+                    {{ item.materialType === 1 ? '主材' : '辅材' }}
+                  </view>
+                </view>
+                
+                <!-- 材料规格：独立的 View 块 -->
+                <view class="item-spec-block">
+                  <text class="item-specs">{{ getSpecText(item) }}</text>
+                </view>
+                
+                <view class="item-inputs">
+                  <view class="qty-input-box">
+                    <text class="input-label">入库数量</text>
+                    <view class="qty-stepper">
+                      <view class="step-btn" @click="adjustQty(index, -1)">-</view>
+                      <input class="qty-val" type="digit" v-model="item.inQty" @blur="validateQty(index)" />
+                      <view class="step-btn" @click="adjustQty(index, 1)">+</view>
+                    </view>
+                    <text class="unit-text">{{ item.materialUnitName || '单位' }}</text>
+                  </view>
+                  
+                  <view class="item-remark-box">
+                    <input class="item-remark-input" v-model="item.remark" placeholder="明细备注（选填）" />
+                  </view>
+                </view>
+              </view>
+            </view>
+          </view>
+          
+          <view v-else class="empty-items-placeholder" @click="openMaterialPicker">
+            <text>点击“添加材料”开始录入</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- Bottom Actions -->
+    <view class="bottom-bar">
+      <view class="btn-group">
+        <view class="btn btn-outline" @click="handleSave(false)">保存草稿</view>
+        <view class="btn btn-solid primary" @click="handleSave(true)">确认并入库</view>
+      </view>
+    </view>
+
+    <!-- Material Picker Modal -->
+    <view class="modal-root" v-if="showPicker">
+      <view class="modal-mask" @click="showPicker = false"></view>
+      <view class="modal-body">
+        <view class="modal-header">
+          <text class="modal-title">选择材料</text>
+          <view class="search-box">
+            <text class="material-symbols-outlined">search</text>
+            <input class="modal-search-input" v-model="searchKeyword" placeholder="输入材料名称搜索" />
+          </view>
+        </view>
+        <scroll-view scroll-y class="modal-scroll">
+          <view 
+            v-for="mat in filteredMaterials" 
+            :key="mat.id" 
+            class="material-option"
+            @click="selectMaterial(mat)"
+          >
+            <view class="option-info">
+              <text class="option-name">{{ mat.name }}</text>
+              <text class="option-specs">{{ getSpecText(mat) }}</text>
+            </view>
+            <text class="option-unit">{{ mat.unitName }}</text>
+          </view>
+          <view v-if="filteredMaterials.length === 0" class="no-result">未找到相关材料</view>
+        </scroll-view>
+        <view class="modal-footer">
+          <view class="modal-btn" @click="showPicker = false">取消</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script>
+import { getMaterialIn, createMaterialIn, updateMaterialIn, confirmMaterialIn } from '@/api/wms/materialIn'
+import { getMaterialSimpleList } from '@/api/wms/material'
+import { parseTime } from '@/utils/ruoyi'
+
+export default {
+  data() {
+    return {
+      id: null,
+      isEdit: false,
+      formData: {
+        inDate: null, // 先设为空，在 onLoad 中或 data 中通过逻辑设置
+        remark: '',
+        items: []
+      },
+      materialOptions: [],
+      searchKeyword: '',
+      showPicker: false,
+      pickerMode: 'add', // 'add' or 'change'
+      editIndex: -1,
+      submitting: false
+    }
+  },
+  computed: {
+    filteredMaterials() {
+      if (!this.searchKeyword) return this.materialOptions
+      const kw = this.searchKeyword.toLowerCase()
+      return this.materialOptions.filter(m => 
+        (m.name && m.name.toLowerCase().includes(kw)) || 
+        (m.spec1 && m.spec1.toLowerCase().includes(kw))
+      )
+    }
+  },
+  onLoad(options) {
+    // 初始化默认日期
+    const today = parseTime(new Date(), '{y}-{m}-{d}')
+    this.formData.inDate = today
+
+    if (options.id) {
+      this.id = options.id
+      this.isEdit = true
+      this.fetchDetail()
+    }
+    this.fetchMaterials()
+  },
+  methods: {
+    handleBack() {
+      if (this.formData.items.length > 0) {
+        uni.showModal({
+          title: '退出编辑',
+          content: '当前有未保存的内容，确定退出吗？',
+          success: (res) => {
+            if (res.confirm) uni.navigateBack()
+          }
+        })
+      } else {
+        uni.navigateBack()
+      }
+    },
+    async fetchDetail() {
+      try {
+        const res = await getMaterialIn(this.id)
+        const data = res.data || res
+        this.formData = {
+          inDate: parseTime(data.inDate, '{y}-{m}-{d}'),
+          remark: data.remark || '',
+          items: (data.items || []).map(item => ({
+            ...item,
+            inQty: item.inQty.toString()
+          }))
+        }
+      } catch (e) {
+        uni.showToast({ title: '加载失败', icon: 'none' })
+      }
+    },
+    async fetchMaterials() {
+      try {
+        const res = await getMaterialSimpleList()
+        this.materialOptions = res.data || []
+      } catch (e) {
+        console.error(e)
+      }
+    },
+    onDateChange(e) {
+      this.formData.inDate = e.detail.value
+    },
+    getSpecText(item) {
+      const specs = [item.spec1 || item.materialSpec1, item.spec2 || item.materialSpec2, item.spec3 || item.materialSpec3].filter(Boolean)
+      return specs.length > 0 ? specs.join(' / ') : '无规格'
+    },
+    openMaterialPicker() {
+      this.pickerMode = 'add'
+      this.searchKeyword = ''
+      this.showPicker = true
+    },
+    changeMaterial(index) {
+      this.pickerMode = 'change'
+      this.editIndex = index
+      this.searchKeyword = ''
+      this.showPicker = true
+    },
+    selectMaterial(mat) {
+      if (this.pickerMode === 'add') {
+        // 检查是否已存在
+        const exists = this.formData.items.some(item => item.materialId === mat.id)
+        if (exists) {
+          uni.showToast({ title: '该材料已在列表中', icon: 'none' })
+          return
+        }
+        this.formData.items.push({
+          materialId: mat.id,
+          materialName: mat.name,
+          materialType: mat.materialType,
+          materialSpec1: mat.spec1,
+          materialSpec2: mat.spec2,
+          materialSpec3: mat.spec3,
+          materialUnitName: mat.unitName,
+          inQty: '1',
+          remark: ''
+        })
+      } else {
+        const item = this.formData.items[this.editIndex]
+        item.materialId = mat.id
+        item.materialName = mat.name
+        item.materialSpec1 = mat.spec1
+        item.materialSpec2 = mat.spec2
+        item.materialSpec3 = mat.spec3
+        item.materialUnitName = mat.unitName
+      }
+      this.showPicker = false
+    },
+    removeItem(index) {
+      this.formData.items.splice(index, 1)
+    },
+    adjustQty(index, delta) {
+      const item = this.formData.items[index]
+      let qty = parseFloat(item.inQty) || 0
+      qty = Math.max(0, qty + delta)
+      item.inQty = qty.toString()
+    },
+    validateQty(index) {
+      const item = this.formData.items[index]
+      let qty = parseFloat(item.inQty)
+      if (isNaN(qty) || qty < 0) {
+        item.inQty = '0'
+      } else {
+        item.inQty = qty.toString()
+      }
+    },
+    async handleSave(isConfirm) {
+      if (this.submitting) return
+      
+      console.log('--- 保存数据校验 ---')
+      console.log('入库日期:', this.formData.inDate)
+      console.log('材料列表长度:', this.formData.items.length)
+
+      // Validation
+      if (!this.formData.inDate) {
+        uni.showToast({ title: '请选择入库日期', icon: 'none' })
+        return
+      }
+      if (this.formData.items.length === 0) {
+        uni.showToast({ title: '请至少添加一种材料', icon: 'none' })
+        return
+      }
+      for (const item of this.formData.items) {
+        if (parseFloat(item.inQty) <= 0) {
+          uni.showToast({ title: `材料[${item.materialName}]的数量必须大于0`, icon: 'none' })
+          return
+        }
+      }
+
+      this.submitting = true
+      uni.showLoading({ title: '正在提交...', mask: true })
+
+      try {
+        // 兼容性日期解析：将 2026-04-16 转换为 2026/04/16 以适应各端 Date 构造器
+        const dateStr = this.formData.inDate.replace(/-/g, '/')
+        const timestamp = new Date(dateStr + ' 00:00:00').getTime()
+        
+        const submitData = {
+          ...this.formData,
+          inDate: timestamp,
+          items: this.formData.items.map(it => ({
+            id: it.id,
+            materialId: it.materialId,
+            inQty: parseFloat(it.inQty),
+            remark: it.remark
+          }))
+        }
+
+        let resId = this.id
+        if (this.isEdit) {
+          submitData.id = this.id
+          await updateMaterialIn(submitData)
+        } else {
+          const res = await createMaterialIn(submitData)
+          resId = res.data || res
+        }
+
+        if (isConfirm) {
+          await confirmMaterialIn(resId)
+          uni.hideLoading()
+          uni.showToast({ title: '入库成功', icon: 'success' })
+        } else {
+          uni.hideLoading()
+          uni.showToast({ title: '保存成功', icon: 'success' })
+        }
+
+        uni.setStorageSync('refreshMaterialInList', true)
+        setTimeout(() => {
+          if (isConfirm) {
+             uni.navigateBack({ delta: this.isEdit ? 1 : 1 }) // 统一返回
+          } else {
+            uni.navigateBack()
+          }
+        }, 1500)
+      } catch (e) {
+        uni.hideLoading()
+        console.error('提交失败:', e)
+      } finally {
+        this.submitting = false
+      }
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&display=swap");
+
+.page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #f8fafc;
+}
+
+/* Header */
+.header-box {
+  background-color: #ffffff;
+  border-bottom: 1rpx solid #e2e8f0;
+  z-index: 100;
+}
+
+.status-bar {
+  height: var(--status-bar-height);
+  width: 100%;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 32rpx;
+}
+
+.back-btn {
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  color: #64748b;
+}
+
+.header-title {
+  flex: 1;
+  text-align: center;
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.submit-text {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #2563eb;
+  padding: 20rpx;
+}
+
+/* Scroll View */
+.form-scroll {
+  flex: 1;
+  height: 0;
+}
+
+.form-content {
+  padding: 32rpx;
+}
+
+.form-section {
+  margin-bottom: 48rpx;
+}
+
+.section-title {
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #94a3b8;
+  margin-bottom: 20rpx;
+  margin-left: 12rpx;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.add-item-link {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  color: #2563eb;
+  font-size: 26rpx;
+  font-weight: 700;
+  
+  .material-symbols-outlined {
+    font-size: 36rpx;
+  }
+}
+
+.form-card {
+  background-color: #ffffff;
+  border-radius: 32rpx;
+  padding: 8rpx 32rpx;
+  border: 1rpx solid #e2e8f0;
+}
+
+.form-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  &.vertical {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20rpx;
+  }
+}
+
+.item-label {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  
+  .label-text {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #475569;
+  }
+  
+  .required {
+    color: #ef4444;
+  }
+}
+
+.picker-value-box {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  height: 60rpx;
+}
+
+.value-text {
+  font-size: 28rpx;
+  color: #1e293b;
+  font-weight: 700;
+}
+
+.placeholder-text {
+  font-size: 28rpx;
+  color: #cbd5e1;
+}
+
+.arrow-icon {
+  font-size: 32rpx;
+  color: #94a3b8;
+}
+
+.remark-input {
+  width: 100%;
+  min-height: 120rpx;
+  font-size: 28rpx;
+  color: #1e293b;
+}
+
+/* Item Edit Card */
+.item-edit-card {
+  background-color: #ffffff;
+  border-radius: 32rpx;
+  padding: 32rpx;
+  border: 1rpx solid #e2e8f0;
+  margin-bottom: 24rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.02);
+}
+
+.item-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1rpx dashed #e2e8f0;
+}
+
+.item-index {
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+.remove-btn {
+  color: #ef4444;
+  padding: 8rpx;
+  
+  .material-symbols-outlined {
+    font-size: 40rpx;
+  }
+}
+
+.item-name-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.item-name {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.type-tag {
+  font-size: 20rpx;
+  font-weight: 700;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  
+  &.tag-primary { background-color: #dbeafe; color: #2563eb; }
+  &.tag-muted { background-color: #f1f5f9; color: #64748b; }
+}
+
+.item-spec-block {
+  background-color: #f8fafc;
+  padding: 12rpx 20rpx;
+  border-radius: 12rpx;
+  margin-bottom: 32rpx;
+}
+
+.item-specs {
+  font-size: 24rpx;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.item-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 32rpx;
+}
+
+.qty-input-box {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+
+.input-label {
+  font-size: 26rpx;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.qty-stepper {
+  display: flex;
+  align-items: center;
+  background-color: #f1f5f9;
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
+.step-btn {
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  color: #475569;
+  background-color: #e2e8f0;
+  
+  &:active {
+    background-color: #cbd5e1;
+  }
+}
+
+.qty-val {
+  width: 120rpx;
+  height: 80rpx;
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.unit-text {
+  font-size: 24rpx;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.item-remark-input {
+  background-color: #f8fafc;
+  height: 80rpx;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 26rpx;
+  color: #475569;
+}
+
+.empty-items-placeholder {
+  height: 300rpx;
+  background-color: #ffffff;
+  border: 4rpx dashed #e2e8f0;
+  border-radius: 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  color: #94a3b8;
+  font-size: 26rpx;
+  
+  .placeholder-icon {
+    font-size: 80rpx;
+    opacity: 0.5;
+  }
+}
+
+/* Bottom Bar */
+.bottom-bar {
+  padding: 30rpx 32rpx calc(30rpx + var(--safe-area-inset-bottom));
+  background-color: #ffffff;
+  border-top: 1rpx solid #e2e8f0;
+}
+
+.btn-group {
+  display: flex;
+  gap: 24rpx;
+}
+
+.btn {
+  height: 100rpx;
+  border-radius: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  font-weight: 800;
+  flex: 1;
+  transition: all 0.2s;
+  
+  &:active {
+    transform: scale(0.96);
+  }
+  
+  &.btn-outline {
+    border: 3rpx solid #e2e8f0;
+    color: #64748b;
+  }
+  
+  &.btn-solid {
+    &.primary {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 8rpx 20rpx rgba(37, 99, 235, 0.25);
+    }
+  }
+}
+
+/* Modal Picker */
+.modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.modal-mask {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.modal-body {
+  position: relative;
+  background-color: #ffffff;
+  border-radius: 48rpx 48rpx 0 0;
+  height: 85vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--safe-area-inset-bottom);
+}
+
+.modal-header {
+  padding: 40rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.modal-title {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 30rpx;
+  display: block;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  height: 88rpx;
+  background-color: #f1f5f9;
+  border-radius: 20rpx;
+  padding: 0 24rpx;
+  gap: 16rpx;
+  
+  .material-symbols-outlined { color: #94a3b8; }
+}
+
+.modal-search-input {
+  flex: 1;
+  font-size: 28rpx;
+}
+
+.modal-scroll {
+  flex: 1;
+  height: 0;
+}
+
+.material-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx 40rpx;
+  border-bottom: 1rpx solid #f8fafc;
+  
+  &:active { background-color: #f1f5f9; }
+}
+
+.option-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.option-name {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.option-specs {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+
+.option-unit {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #64748b;
+  background-color: #f1f5f9;
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.no-result {
+  padding: 100rpx 0;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 28rpx;
+}
+
+.modal-footer {
+  padding: 30rpx 40rpx;
+}
+
+.modal-btn {
+  height: 100rpx;
+  background-color: #f1f5f9;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #64748b;
+}
+</style>

@@ -1,0 +1,71 @@
+# 1. 全局块：工作进程数
+worker_processes  1;
+
+# 2. events 块：必须存在，设置连接数
+events {
+    worker_connections  1024;
+}
+
+# 3. http 块：包含 server 配置
+http {
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+
+    sendfile        on;
+    keepalive_timeout  65;
+    client_max_body_size 10M;
+
+    # 日志格式（可选，保持默认）
+    access_log  /var/log/nginx/access.log;
+    error_log   /var/log/nginx/error.log;
+
+    # 4. server 块：HTTP 强制跳转 HTTPS
+    server {
+        listen       80;
+        server_name  yuan.yuanmilclub.com;
+        
+        # 强制跳转 HTTPS
+        return 301 https://$host$request_uri;
+    }
+
+    # 5. server 块：HTTPS 配置
+    server {
+        # 容器内监听 443
+        listen       443 ssl;
+        server_name  yuan.yuanmilclub.com;
+        charset utf-8;
+
+        # SSL 证书路径（注意：证书需挂载到容器内的此目录）
+        ssl_certificate      /etc/nginx/ssl/yuan.yuanmilclub.com.pem;
+        ssl_certificate_key  /etc/nginx/ssl/yuan.yuanmilclub.com.key;
+
+        # SSL 性能与安全优化
+        ssl_session_timeout 5m;
+        ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:ECDHE:ECDH:AES:HIGH:!NULL:!aNULL:!MD5:!ADH:!RC4;
+        ssl_protocols TLSv1.1 TLSv1.2 TLSv1.3;
+        ssl_prefer_server_ciphers on;
+
+        # 前端静态文件
+        location / {
+            root   /usr/share/nginx/html;
+            try_files $uri $uri/ /index.html;
+            index  index.html index.htm;
+        }
+        
+        # 后端接口代理
+        location /admin-api/ {
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header REMOTE-HOST $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            # 代理到后端真实地址
+            proxy_pass http://172.31.235.41:48080/admin-api/;
+        }
+
+        error_page   500 502 503 504  /50x.html;
+        location = /50x.html {
+            root   /usr/share/nginx/html;
+        }
+    }
+}

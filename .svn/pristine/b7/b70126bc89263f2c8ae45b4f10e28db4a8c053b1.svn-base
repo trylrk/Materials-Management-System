@@ -1,0 +1,652 @@
+<template>
+  <view class="page-container">
+    <!-- Header Section (Sticky) -->
+    <view class="header-box">
+      <view class="status-bar"></view>
+      <view class="header-content">
+        <view class="icon-btn" @click="handleBack">
+          <uni-icons type="left" size="20" color="#0f172a"></uni-icons>
+        </view>
+        <h1 class="header-title">材料入库</h1>
+        <view class="icon-placeholder"></view>
+      </view>
+      
+      <!-- Search Bar Area -->
+      <view class="search-section">
+        <view class="search-input-wrap">
+          <input 
+            class="header-search-input" 
+            type="text" 
+            v-model="queryParams.inNo" 
+            placeholder="搜索材料入库单号、材料明细" 
+            @confirm="handleSearch"
+          />
+        </view>
+      </view>
+
+      <!-- Status Tabs (保留原功能，外观重塑) -->
+      <view class="tabs-area">
+        <scroll-view scroll-x class="tabs-scroll" :show-scrollbar="false">
+          <view 
+            class="tab-pill" 
+            :class="{ active: queryParams.bizStatus === undefined }" 
+            @click="handleTabChange(undefined)"
+          >全部</view>
+          <view 
+            class="tab-pill" 
+            :class="{ active: queryParams.bizStatus === 0 }" 
+            @click="handleTabChange(0)"
+          >草稿</view>
+          <view 
+            class="tab-pill" 
+            :class="{ active: queryParams.bizStatus === 1 }" 
+            @click="handleTabChange(1)"
+          >完成</view>
+          <view 
+            class="tab-pill" 
+            :class="{ active: queryParams.bizStatus === 2 }" 
+            @click="handleTabChange(2)"
+          >作废</view>
+        </scroll-view>
+      </view>
+    </view>
+
+    <!-- Main List Content -->
+    <scroll-view 
+      scroll-y 
+      class="list-main" 
+      @scrolltolower="loadMore"
+      refresher-enabled
+      :refresher-triggered="isRefreshing"
+      @refresherrefresh="handleRefresh"
+    >
+      <view class="list-inner">
+        <!-- Record Card -->
+        <view 
+          v-for="item in list" 
+          :key="item.id" 
+          class="data-card" 
+          @click="handleDetail(item)"
+          hover-class="card-hover"
+        >
+          <view class="card-body">
+            <!-- Order No Header -->
+            <view class="order-header">
+              <view class="meta-info">
+                <text class="detail-label uppercase">材料入库单号</text>
+                <text class="order-no">{{ item.inNo }}</text>
+              </view>
+              <!-- 仅在非设计稿状态显示状态标签，且样式微调 -->
+              <view :class="['mini-status', getStatusClass(item.bizStatus)]">
+                {{ getStatusLabel(item.bizStatus) }}
+              </view>
+            </view>
+            
+            <!-- Items Detail -->
+            <view class="items-section">
+              <text class="detail-label uppercase">材料明细</text>
+              <text class="items-summary">{{ item.materialName}}</text>
+            </view>
+            
+            <!-- Footer -->
+            <view class="card-footer">
+              <view class="footer-left">
+                <text class="footer-time">{{ formatDate(item.createTime) }}</text>
+              </view>
+              <view class="footer-right">
+                <text class="view-detail-text">查看详情</text>
+                <text class="material-symbols-outlined footer-icon-sm">></text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- Empty & Loading -->
+        <view v-if="list.length === 0 && !loading" class="empty-placeholder">
+          <text class="material-symbols-outlined large-icon">inventory_2</text>
+          <text class="placeholder-msg">暂无入库记录</text>
+        </view>
+        
+        <view class="load-indicator" v-if="loading">
+          <view class="dot-loader"></view>
+          <text>加载中...</text>
+        </view>
+        
+        <view class="load-indicator" v-if="noMore && list.length > 0">
+          <text>— 没有更多了 —</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- Floating Action Button -->
+    <view 
+      v-if="hasAddPerm" 
+      class="float-fab" 
+      @click="handleAdd"
+      hover-class="fab-hover"
+    >
+      <text class="fab-text">+</text>
+    </view>
+  </view>
+</template>
+
+<script>
+import { getMaterialInPage, getMaterialIn } from '@/api/wms/materialIn'
+import { hasPerm } from '@/utils/permission'
+import PERM from '@/utils/perm'
+import { parseTime } from '@/utils/ruoyi'
+
+export default {
+  data() {
+    return {
+      list: [],
+      loading: false,
+      isRefreshing: false,
+      noMore: false,
+      queryParams: {
+        pageNo: 1,
+        pageSize: 10,
+        inNo: '',
+        bizStatus: undefined
+      },
+      total: 0,
+      hasAddPerm: hasPerm(PERM.WMS_MATERIAL_IN_CREATE)
+    }
+  },
+  onLoad() {
+    this.handleSearch()
+  },
+  onShow() {
+    if (uni.getStorageSync('refreshMaterialInList')) {
+      uni.removeStorageSync('refreshMaterialInList')
+      this.handleSearch()
+    }
+  },
+  methods: {
+    handleBack() {
+      uni.navigateBack()
+    },
+    async loadData() {
+      if (this.loading) return
+      this.loading = true
+      try {
+        const res = await getMaterialInPage(this.queryParams)
+        const data = res.data || res
+        const newList = data.list || []
+        
+        if (this.queryParams.pageNo === 1) {
+          this.list = newList.map(it => ({ ...it, materialName: '加载中...' }))
+        } else {
+          this.list = [...this.list, ...newList.map(it => ({ ...it, materialName: '加载中...' }))]
+        }
+        
+        // 分别解析材料明细
+        newList.forEach(item => {
+          this.resolveMaterialName(item)
+        })
+        
+        this.total = data.total || 0
+        this.noMore = this.list.length >= this.total
+      } catch (e) {
+        uni.showToast({ title: '加载失败', icon: 'none' })
+      } finally {
+        this.loading = false
+        this.isRefreshing = false
+      }
+    },
+    async resolveMaterialName(item) {
+      try {
+        const res = await getMaterialIn(item.id)
+        const details = res.data || res
+        if (details.items && details.items.length > 0) {
+          // 拼装所有物料名称
+          const names = details.items.map(it => it.materialName).filter(Boolean)
+          // 获取当前列表中的引用并更新
+          const listItem = this.list.find(li => li.id === item.id)
+          if (listItem) {
+            listItem.materialName = names.join(', ')
+          }
+        } else {
+          const listItem = this.list.find(li => li.id === item.id)
+          if (listItem) listItem.materialName = '无明细'
+        }
+      } catch (e) {
+        console.error('解析材料名称失败:', e)
+        const listItem = this.list.find(li => li.id === item.id)
+        if (listItem) listItem.materialName = '获取失败'
+      }
+    },
+    handleSearch() {
+      this.queryParams.pageNo = 1
+      this.list = []
+      this.noMore = false
+      this.loadData()
+    },
+    handleRefresh() {
+      this.isRefreshing = true
+      this.handleSearch()
+    },
+    loadMore() {
+      if (this.noMore || this.loading) return
+      this.queryParams.pageNo++
+      this.loadData()
+    },
+    handleTabChange(status) {
+      this.queryParams.bizStatus = status
+      this.handleSearch()
+    },
+    handleDetail(item) {
+      uni.navigateTo({ url: `./detail?id=${item.id}` })
+    },
+    handleAdd() {
+      uni.navigateTo({ url: `./form` })
+    },
+    getStatusLabel(status) {
+      const map = { 0: '草稿', 1: '完成', 2: '已作废' }
+      return map[status] || '未知'
+    },
+    getStatusClass(status) {
+      const map = { 0: 's-draft', 1: 's-confirmed', 2: 's-cancelled' }
+      return map[status] || ''
+    },
+    formatDate(date) {
+      if (!date) return '-'
+      return parseTime(date, '{y}-{m}-{d} {h}:{i}')
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #f8fafc;
+  font-family: 'Public Sans', sans-serif;
+}
+
+/* Header & Glassmorphism */
+.header-box {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 0.5px solid #e2e8f0;
+  z-index: 1000;
+}
+
+.status-bar {
+  height: var(--status-bar-height);
+  width: 100%;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16rpx 32rpx;
+}
+
+.icon-btn {
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #64748b;
+  transition: all 0.2s;
+  
+  &:active {
+    background-color: #f1f5f9;
+  }
+}
+
+.icon-placeholder {
+  width: 80rpx;
+  height: 80rpx;
+  flex-shrink: 0;
+}
+
+.header-title {
+  flex: 1;                 // 占据剩余空间
+  text-align: center;      // 文字居中
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* Search Bar (Design Match) */
+.search-section {
+  padding: 0 32rpx 16rpx;
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 88rpx;
+  background-color: #f1f5f9;
+  border-radius: 24rpx;
+  padding: 0 24rpx;
+  
+  &:focus-within {
+    background-color: #ffffff;
+    box-shadow: 0 0 0 2rpx rgba(37, 99, 235, 0.2);
+  }
+}
+
+.search-icon {
+  font-size: 44rpx;
+  color: #94a3b8;
+  margin-right: 16rpx;
+}
+
+.header-search-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: #1e293b;
+}
+
+/* Tabs Optimization */
+.tabs-area {
+  padding: 0 32rpx 20rpx;
+}
+
+.tabs-scroll {
+  white-space: nowrap;
+  width: 100%;
+}
+
+.tab-pill {
+  display: inline-block;
+  padding: 10rpx 32rpx;
+  margin-right: 16rpx;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #64748b;
+  background-color: transparent;
+  transition: all 0.2s;
+  
+  &.active {
+    background-color: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 4rpx 12rpx rgba(37, 99, 235, 0.2);
+  }
+}
+
+/* Data List Main */
+.list-main {
+  flex: 1;
+  height: 0;
+}
+
+.list-inner {
+  padding: 32rpx 32rpx 160rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 32rpx;
+}
+
+/* Design Card Match */
+.data-card {
+  background-color: #ffffff;
+  border-radius: 32rpx;
+  border: 1rpx solid #f1f5f9;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.03);
+  transition: all 0.2s;
+}
+
+.card-hover {
+  transform: scale(0.98);
+}
+
+.card-body {
+  padding: 32rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+/* Label Styling (10px matched) */
+.detail-label {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.1em;
+  margin-bottom: 8rpx;
+  display: block;
+}
+
+.uppercase { text-transform: uppercase; }
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.order-no {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mini-status {
+  padding: 6rpx 16rpx;
+  border-radius: 10rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  
+  &.s-draft { background-color: #f1f5f9; color: #64748b; }
+  &.s-confirmed { background-color: #dcfce7; color: #166534; }
+  &.s-cancelled { background-color: #fee2e2; color: #991b1b; }
+}
+
+.items-section {
+  .items-summary {
+    font-size: 28rpx;
+    color: #475569;
+    line-height: 1.55;
+    word-break: break-all;
+  }
+}
+
+/* Footer Matched */
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 24rpx;
+  border-top: 1rpx solid #f8fafc;
+}
+
+.footer-left, .footer-right {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.footer-icon {
+  font-size: 32rpx;
+  color: #94a3b8;
+}
+
+.footer-time {
+  font-size: 22rpx;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.footer-right {
+  color: #2563eb;
+}
+
+.view-detail-text {
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.footer-icon-sm {
+  font-size: 32rpx;
+}
+
+/* FAB Matched */
+.float-fab {
+  position: fixed;
+  right: 36rpx;
+  bottom: 140rpx;
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.fab-hover {
+  opacity: 0.85;
+  transform: scale(0.95);
+}
+
+.fab-text {
+  font-size: 52rpx;
+  font-weight: 300;
+  color: #ffffff;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+
+/* Loaders & Misc */
+.load-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40rpx;
+  color: #94a3b8;
+  font-size: 24rpx;
+}
+
+.dot-loader {
+  width: 40rpx;
+  height: 40rpx;
+  border: 4rpx solid #f1f5f9;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: rotate 1s linear infinite;
+  margin-bottom: 12rpx;
+}
+
+@keyframes rotate { to { transform: rotate(360deg); } }
+
+.empty-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 120rpx 0;
+  color: #cbd5e1;
+  
+  .large-icon { font-size: 120rpx; margin-bottom: 24rpx; }
+  .placeholder-msg { font-size: 26rpx; }
+}
+/* tool/list style reference overrides */
+.page-container {
+  background: #f1f5f9;
+}
+
+.header-box {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  border-bottom: none;
+  box-shadow: 0 12rpx 32rpx rgba(37, 99, 235, 0.22);
+}
+
+.header-content {
+  padding: 20rpx 32rpx 16rpx;
+}
+
+.icon-btn {
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: none;
+}
+
+.header-title {
+  color: #ffffff;
+}
+
+.header-search-input {
+  color: #0f172a;
+}
+
+.header-search-input::placeholder {
+  color: #94a3b8;
+}
+
+.search-section {
+  padding: 12rpx 28rpx 8rpx;
+  background: #f1f5f9;
+}
+
+.search-input-wrap {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 0 24rpx;
+  border: 1rpx solid #e2e8f0;
+  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.05);
+}
+
+.tabs-area {
+  padding: 12rpx 28rpx 24rpx;
+  background: #f1f5f9;
+}
+
+.tab-pill {
+  margin-right: 16rpx;
+  padding: 14rpx 28rpx;
+  border-radius: 999rpx;
+  background: #e2e8f0;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.tab-pill.active {
+  background: #ffffff;
+  color: #2563eb;
+  box-shadow: inset 0 0 0 2rpx rgba(37, 99, 235, 0.14);
+}
+
+.list-inner {
+  padding: 28rpx 28rpx 170rpx;
+}
+
+.data-card {
+  border: none;
+  border-radius: 24rpx;
+  box-shadow: 0 12rpx 30rpx rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+}
+
+.card-body {
+  padding: 28rpx;
+}
+
+.items-section {
+  margin-top: 20rpx;
+  padding: 20rpx;
+  border-radius: 18rpx;
+  background: #f8fafc;
+}
+
+.float-fab {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  box-shadow: 0 12rpx 32rpx rgba(14, 165, 233, 0.4);
+}
+
+.empty-placeholder {
+  padding: 88rpx 32rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 10rpx 24rpx rgba(15, 23, 42, 0.05);
+}
+</style>

@@ -1,0 +1,483 @@
+<template>
+  <view class="container">
+      <!-- Search Bar -->
+      <view class="search-bar">
+        <view class="search-icon-wrap">
+          <uni-icons type="search" size="16" color="#94a3b8"></uni-icons>
+        </view>
+        <input 
+          class="search-input" 
+          v-model="searchQuery" 
+          placeholder="搜索产品名称、规格或项目" 
+          placeholder-class="search-placeholder"
+          @confirm="handleSearch"
+        />
+      </view>
+
+    <!-- Product List -->
+    <scroll-view 
+      class="list-container" 
+      scroll-y 
+      @scrolltolower="loadMore"
+      :refresher-enabled="true"
+      @refresherrefresh="onRefresh"
+      :refresher-triggered="isRefreshing"
+    >
+      <view class="product-card" v-for="product in productList" :key="product.id">
+        <!-- Card Header -->
+        <view class="card-header">
+          <text class="product-name">{{ product.name }}</text>
+          <view class="stock-info">
+            <text class="stock-label">总库存量</text>
+            <text class="stock-qty">{{ formatStock(product.totalStock) }}</text>
+          </view>
+        </view>
+
+        <!-- Card Body - Project Allocation -->
+        <view class="card-body">
+          <!-- Spec Info -->
+          <view class="info-item">
+            <uni-icons type="scan" size="16" color="#94a3b8"></uni-icons>
+            <text class="info-label">规格:</text>
+            <text class="info-value">{{ formatSpec(product) }}</text>
+          </view>
+
+          <!-- 已分配项目列表 - 按序号展示 -->
+          <view v-if="product.allocatedProjects && product.allocatedProjects.length > 0">
+            <view 
+              class="info-item allocated-project"
+              v-for="(proj, index) in product.allocatedProjects"
+              :key="proj.projectId"
+            >
+              <uni-icons type="home" size="16" color="#0052cc"></uni-icons>
+              <text class="info-label">所属项目 {{ index + 1 }}:</text>
+              <text class="info-value truncate project-name">{{ proj.projectName }}</text>
+              <text class="allocated-badge">{{ formatStock(proj.stockQty) }}</text>
+            </view>
+          </view>
+
+          <!-- 未分配到项目 -->
+          <view class="info-item unallocated-project" v-if="product.unallocatedStock > 0">
+            <uni-icons type="wallet" size="16" color="#f59e0b"></uni-icons>
+            <text class="info-label">未分配到项目:</text>
+            <text class="info-value unallocated-value">{{ formatStock(product.unallocatedStock) }}</text>
+          </view>
+
+          <!-- 无库存提示 -->
+          <view class="info-item" v-if="product.totalStock === 0">
+            <text class="empty-hint">暂无库存数据</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- Empty State -->
+      <view class="empty-state" v-if="!loading && productList.length === 0">
+        <text class="empty-text">暂无产品数据</text>
+      </view>
+
+      <!-- Loading More -->
+      <view class="loading-more" v-if="productList.length > 0">
+        <text class="loading-text" v-if="loading">加载中...</text>
+        <text class="loading-text" v-else-if="noMore">没有更多了</text>
+      </view>
+    </scroll-view>
+
+    <!-- Floating Action Button -->
+    <view class="fab" @click="handleAdd">
+      <uni-icons type="plus" size="24" color="#fff"></uni-icons>
+    </view>
+  </view>
+</template>
+
+<script>
+import { getProductPage, getProductStockList, getProductUnallocatedStock } from '@/api/wms/product'
+
+export default {
+  data() {
+    return {
+      searchQuery: '',
+      productList: [],
+      loading: false,
+      isRefreshing: false,
+      noMore: false,
+      pageNo: 1,
+      pageSize: 10,
+      total: 0
+    }
+  },
+  onLoad() {
+    this.loadData()
+  },
+  methods: {
+    formatSpec(product) {
+      const specs = []
+      if (product.spec1) specs.push(product.spec1)
+      if (product.spec2) specs.push(product.spec2)
+      if (product.spec3) specs.push(product.spec3)
+      return specs.length > 0 ? specs.join(' * ') : '-'
+    },
+    
+    formatStock(value) {
+      if (value === null || value === undefined) {
+        return '0.000'
+      }
+      const num = Number(value)
+      if (isNaN(num)) {
+        return '0.000'
+      }
+      return num.toFixed(3)
+    },
+    
+    async loadData() {
+      if (this.loading) return
+      this.loading = true
+      
+      try {
+        const params = {
+          pageNo: this.pageNo,
+          pageSize: this.pageSize
+        }
+        if (this.searchQuery) {
+          params.name = this.searchQuery
+        }
+        
+        const res = await getProductPage(params)
+        const data = res.data || res
+        
+        let list = data.list || data.rows || []
+        
+        if (this.pageNo === 1) {
+          this.productList = list
+        } else {
+          this.productList = this.productList.concat(list)
+        }
+        
+        await this.loadStockDetails(this.pageNo === 1 ? this.productList : list)
+        
+        this.total = data.total || 0
+        this.noMore = this.productList.length >= this.total
+      } catch (error) {
+        console.error('加载失败:', error)
+        uni.showToast({
+          title: '加载失败',
+          icon: 'none'
+        })
+      } finally {
+        this.loading = false
+        this.isRefreshing = false
+      }
+    },
+    
+    async loadStockDetails(productList) {
+      if (!productList || productList.length === 0) return
+      
+      try {
+        const promises = productList.map(async (product) => {
+          try {
+            const [stockRes, unallocatedRes] = await Promise.all([
+              getProductStockList(product.id),
+              getProductUnallocatedStock(product.id)
+            ])
+            
+            const stockList = stockRes.data || stockRes || []
+            const unallocatedStock = unallocatedRes.data || unallocatedRes || 0
+            
+            const allocatedStocks = stockList.filter(s => s.projectId && s.projectId > 0)
+            
+            product.allocatedProjects = allocatedStocks.map(s => ({
+              projectId: s.projectId,
+              projectName: s.projectName || `项目${s.projectId}`,
+              projectCode: s.projectCode || '',
+              stockQty: s.stockQty || 0
+            }))
+            
+            product.unallocatedStock = unallocatedStock
+            
+          } catch (error) {
+            console.error('加载库存详情失败:', error)
+            product.unallocatedStock = 0
+            product.allocatedProjects = []
+          }
+        })
+        
+        await Promise.all(promises)
+      } catch (error) {
+        console.error('批量加载库存详情失败:', error)
+      }
+    },
+    
+    handleSearch() {
+      this.pageNo = 1
+      this.loadData()
+    },
+    
+    onRefresh() {
+      this.isRefreshing = true
+      this.pageNo = 1
+      this.loadData()
+    },
+    
+    loadMore() {
+      if (this.noMore || this.loading) return
+      this.pageNo++
+      this.loadData()
+    },
+    
+    handleAdd() {
+      uni.navigateTo({
+        url: '/pages/product/create'
+      })
+    }
+  }
+}
+</script>
+
+<style scoped>
+.container {
+  min-height: 100vh;
+  background-color: #f8fafc;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: rgba(248, 250, 252, 0.9);
+  backdrop-filter: blur(12px);
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.search-icon-wrap {
+  padding-left: 12px;
+}
+
+.search-input {
+  flex: 1;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.search-placeholder {
+  color: #94a3b8;
+}
+
+.list-container {
+  height: calc(100vh - 150px);
+  padding: 16px;
+  padding-bottom: 80px;
+}
+
+.product-card {
+  background-color: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.product-card:active {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: scale(0.98);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.product-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  flex: 1;
+}
+
+.stock-info {
+  text-align: right;
+}
+
+.stock-label {
+  font-size: 10px;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: block;
+}
+
+.stock-qty {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0052cc;
+  display: block;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 12px;
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-label {
+  font-size: 14px;
+  color: #64748b;
+  flex-shrink: 0;
+  min-width: 100px;
+}
+
+.info-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+  flex: 1;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-name {
+  max-width: 120px;
+}
+
+.allocated-badge {
+  font-size: 12px;
+  color: #0052cc;
+  font-weight: 600;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.allocated-project {
+  background-color: #eff6ff;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border-left: 3px solid #0052cc;
+}
+
+.unallocated-project {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  padding: 6px 8px;
+  border-radius: 6px;
+  border-left: 3px solid #f59e0b;
+}
+
+.unallocated-value {
+  color: #d97706;
+  font-weight: 700;
+}
+
+.empty-hint {
+  font-size: 13px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.card-footer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.unallocated-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border-radius: 8px;
+}
+
+.unallocated-label {
+  font-size: 13px;
+  color: #92400e;
+  font-weight: 500;
+}
+
+.unallocated-value-old {
+  font-size: 15px;
+  color: #d97706;
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+.empty-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 0;
+}
+
+.empty-text {
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+.loading-more {
+  text-align: center;
+  padding: 16px 0;
+}
+
+.loading-text {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* Floating Action Button */
+.fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, #0052cc 0%, #003d99 100%);
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 4px 12px rgba(0, 82, 204, 0.4);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.fab:active {
+  transform: scale(0.9);
+  box-shadow: 0 2px 8px rgba(0, 82, 204, 0.3);
+}
+</style>

@@ -1,0 +1,765 @@
+<template>
+  <view class="page-container">
+    <view class="nav-header">
+      <view class="status-bar"></view>
+      <view class="nav-bar">
+        <view class="nav-arrow" hover-class="nav-arrow-hover" @click="handleBack">
+          <svg class="nav-arrow-icon" viewBox="0 0 24 24" fill="none">
+            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+          </svg>
+        </view>
+        <text class="nav-title">{{ isEdit ? '编辑出库单' : '新增出库单' }}</text>
+        <view class="nav-placeholder"></view>
+      </view>
+      <view class="header-wave">
+        <view class="wave-fill"></view>
+      </view>
+    </view>
+
+    <!-- Form Content -->
+    <scroll-view scroll-y class="form-scroll">
+      <view class="form-content">
+        <!-- Mode Selection -->
+        <view class="mode-selector-card">
+          <view 
+            class="mode-item" 
+            :class="{ active: formData.outMode === 1 }"
+            @click="switchMode(1)"
+          >
+            <text class="mode-name">单独出库</text>
+            <text class="mode-desc">手动添加物料明细</text>
+          </view>
+          <view 
+            class="mode-item" 
+            :class="{ active: formData.outMode === 2 }"
+            @click="switchMode(2)"
+          >
+            <text class="mode-name">按产品领料</text>
+            <text class="mode-desc">根据产品 BOM 计算</text>
+          </view>
+        </view>
+
+        <!-- Basic Info Section -->
+        <view class="form-section">
+          <view class="section-title">基本信息</view>
+          <view class="form-card">
+            <!-- Out Date -->
+            <view class="form-item">
+              <view class="item-label">
+                <text class="label-text">出库日期</text>
+                <text class="required">*</text>
+              </view>
+              <picker mode="date" :value="formData.outDate" @change="onDateChange">
+                <view class="picker-value-box">
+                  <text :class="formData.outDate ? 'value-text' : 'placeholder-text'">
+                    {{ formData.outDate || '请选择日期' }}
+                  </text>
+                </view>
+              </picker>
+            </view>
+
+            <!-- Mode 2 Specific: Product Selection -->
+            <template v-if="formData.outMode === 2">
+              <view class="form-item" @click="openProductPicker">
+                <view class="item-label">
+                  <text class="label-text">产品选择</text>
+                  <text class="required">*</text>
+                </view>
+                <view class="picker-value-box">
+                  <text :class="formData.productId ? 'value-text' : 'placeholder-text'">
+                    {{ formData.productName || '点击选择产品' }}
+                  </text>
+                </view>
+              </view>
+              <view class="form-item">
+                <view class="item-label">
+                  <text class="label-text">产品数量</text>
+                  <text class="required">*</text>
+                </view>
+                <view class="qty-stepper-mini">
+                  <input class="mini-qty-val" type="digit" v-model="formData.productQty" @blur="onProductQtyChange" />
+                  <text class="unit-text">{{ formData.productUnitName || '单位' }}</text>
+                </view>
+              </view>
+            </template>
+
+            <!-- Project Selection (Optional for Mode 1, Recommended for Mode 2) -->
+            <view class="form-item" @click="openProjectPicker">
+              <view class="item-label">
+                <text class="label-text">所属项目</text>
+              </view>
+              <view class="picker-value-box">
+                <text :class="formData.projectId ? 'value-text' : 'placeholder-text'">
+                  {{ formData.projectName || '选择关联项目（选填）' }}
+                </text>
+              </view>
+            </view>
+
+            <view class="form-item vertical">
+              <view class="item-label">
+                <text class="label-text">备注</text>
+              </view>
+              <textarea 
+                class="remark-input" 
+                v-model="formData.remark" 
+                placeholder="请输入出库备注信息" 
+                auto-height
+              />
+            </view>
+          </view>
+        </view>
+
+        <!-- Items Section -->
+        <view class="form-section">
+          <view class="section-header">
+            <view class="section-title">材料明细 ({{ formData.items.length }})</view>
+            <view v-if="formData.outMode === 1" class="add-item-link" @click="openMaterialPicker">
+              <text>添加材料</text>
+            </view>
+            <view v-if="formData.outMode === 2 && formData.productId" class="add-item-link" @click="refreshBOM">
+              <text>重置清单</text>
+            </view>
+          </view>
+
+          <view v-if="formData.items.length > 0">
+            <view v-for="(item, index) in formData.items" :key="index" class="item-edit-card">
+              <view class="item-card-header">
+                <text class="item-index">#{{ index + 1 }}</text>
+                <view class="remove-btn" @click="removeItem(index)">
+                  <text class="material-symbols-outlined">删除</text>
+                </view>
+              </view>
+              
+              <view class="item-body">
+                <view class="item-name-block">
+                  <text class="item-name">{{ item.materialName }}</text>
+                  <text class="spec-label">{{ getItemSpecText(item) }}</text>
+                </view>
+                
+                <view class="item-inputs">
+                  <view class="qty-input-box">
+                    <text class="input-label">出库数量</text>
+                    <view class="qty-stepper">
+                      <view class="step-btn" @click="adjustQty(index, -1)">-</view>
+                      <input class="qty-val" type="digit" v-model="item.outQty" @blur="validateQty(index)" />
+                      <view class="step-btn" @click="adjustQty(index, 1)">+</view>
+                    </view>
+                    <text class="unit-text">{{ item.materialUnitName }}</text>
+                  </view>
+                  <view class="item-remark-box">
+                    <input class="item-remark-input" v-model="item.remark" placeholder="明细备注（选填）" />
+                  </view>
+                </view>
+              </view>
+            </view>
+          </view>
+          
+          <view v-else class="empty-items-placeholder">
+            <text v-if="formData.outMode === 1" @click="openMaterialPicker">点击“添加材料”手动录入</text>
+            <text v-else>选择产品后自动加载材料清单</text>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- Bottom Actions -->
+    <view class="bottom-bar">
+      <view class="btn-group">
+        <view class="btn btn-outline" @click="handleSave(false)">保存草稿</view>
+        <view class="btn btn-solid primary" @click="handleSave(true)">通过并确认</view>
+      </view>
+    </view>
+
+    <!-- Material Picker Modal -->
+    <view class="modal-root" v-if="showPicker">
+      <view class="modal-mask" @click="showPicker = false"></view>
+      <view class="modal-body">
+        <view class="modal-header">
+          <text class="modal-title">{{ pickerType === 'material' ? '选择材料' : (pickerType === 'product' ? '选择产品' : '选择项目') }}</text>
+          <view class="search-box">
+            <input class="modal-search-input" v-model="searchKeyword" placeholder="输入名称搜索" />
+          </view>
+        </view>
+        <scroll-view scroll-y class="modal-scroll">
+          <view 
+            v-for="opt in filteredOptions" 
+            :key="opt.id" 
+            class="option-item"
+            @click="handleSelect(opt)"
+          >
+            <view class="option-info">
+              <text class="option-name">{{ opt.name }}</text>
+              <text class="option-desc">{{ getOptDesc(opt) }}</text>
+            </view>
+            <text class="option-meta">{{ opt.unitName || opt.managerName || '' }}</text>
+          </view>
+          <view v-if="filteredOptions.length === 0" class="no-result">无匹配结果</view>
+        </scroll-view>
+        <view class="modal-footer">
+          <view class="modal-btn" @click="showPicker = false">关闭</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script>
+import { getMaterialOut, createMaterialOut, updateMaterialOut, confirmMaterialOut } from '@/api/wms/materialOut'
+import { getMaterialSimpleList } from '@/api/wms/material'
+import { getProductSimpleList, getProductBomList, getProjectSimpleList } from '@/api/wms/product'
+import { parseTime } from '@/utils/ruoyi'
+
+export default {
+  data() {
+    return {
+      id: null,
+      isEdit: false,
+      formData: {
+        outDate: parseTime(new Date(), '{y}-{m}-{d}'),
+        outMode: 1,
+        remark: '',
+        projectId: null,
+        projectName: '',
+        productId: null,
+        productName: '',
+        productQty: '1',
+        items: []
+      },
+      // Picker control
+      showPicker: false,
+      pickerType: 'material', // material, product, project
+      searchKeyword: '',
+      materialOptions: [],
+      productOptions: [],
+      projectOptions: [],
+      submitting: false
+    }
+  },
+  computed: {
+    filteredOptions() {
+      let source = []
+      if (this.pickerType === 'material') source = this.materialOptions
+      else if (this.pickerType === 'product') source = this.productOptions
+      else if (this.pickerType === 'project') source = this.projectOptions
+      
+      if (!this.searchKeyword) return source
+      const kw = this.searchKeyword.toLowerCase()
+      return source.filter(it => 
+        (it.name && it.name.toLowerCase().includes(kw)) || 
+        (it.spec1 && it.spec1.toLowerCase().includes(kw)) ||
+        (it.code && it.code.toLowerCase().includes(kw))
+      )
+    }
+  },
+  onLoad(options) {
+    if (options.id) {
+      this.id = options.id
+      this.isEdit = true
+      this.fetchDetail()
+    }
+    this.prefetchData()
+  },
+  methods: {
+    handleBack() {
+      if (this.formData.items.length > 0) {
+        uni.showModal({
+          title: '提示',
+          content: '修改内容尚未保存，确定退出？',
+          success: (res) => { if (res.confirm) uni.navigateBack() }
+        })
+      } else {
+        uni.navigateBack()
+      }
+    },
+    async prefetchData() {
+      // 预加载各类基础数据
+      try {
+        const [mRes, pRes, projRes] = await Promise.all([
+          getMaterialSimpleList(),
+          getProductSimpleList(),
+          getProjectSimpleList()
+        ])
+        this.materialOptions = mRes.data || []
+        this.productOptions = pRes.data || []
+        this.projectOptions = projRes.data || []
+      } catch (e) {}
+    },
+    async fetchDetail() {
+      try {
+        const res = await getMaterialOut(this.id)
+        const data = res.data || res
+        this.formData = {
+          ...data,
+          outDate: parseTime(data.outDate, '{y}-{m}-{d}'),
+          productQty: data.productQty ? data.productQty.toString() : '1',
+          items: (data.items || []).map(it => ({
+            ...it,
+            outQty: it.outQty.toString()
+          }))
+        }
+      } catch (e) {}
+    },
+    onDateChange(e) {
+      this.formData.outDate = e.detail.value
+    },
+    switchMode(mode) {
+      if (this.formData.items.length > 0) {
+        uni.showModal({
+          title: '切换出库方式',
+          content: '切换方式将清空当前已添加的材料明细，是否继续？',
+          success: (res) => {
+            if (res.confirm) this.doSwitchMode(mode)
+          }
+        })
+      } else {
+        this.doSwitchMode(mode)
+      }
+    },
+    doSwitchMode(mode) {
+      this.formData.outMode = mode
+      this.formData.items = []
+      this.formData.productId = null
+      this.formData.productName = ''
+      this.formData.productQty = '1'
+    },
+    // Picker Open
+    openMaterialPicker() {
+      this.pickerType = 'material'
+      this.searchKeyword = ''
+      this.showPicker = true
+    },
+    openProductPicker() {
+      this.pickerType = 'product'
+      this.searchKeyword = ''
+      this.showPicker = true
+    },
+    openProjectPicker() {
+      this.pickerType = 'project'
+      this.searchKeyword = ''
+      this.showPicker = true
+    },
+    // Selection Handle
+    handleSelect(it) {
+      if (this.pickerType === 'material') {
+        const exists = this.formData.items.some(i => i.materialId === it.id)
+        if (exists) return uni.showToast({ title: '已在列表中', icon: 'none' })
+        this.formData.items.push({
+          materialId: it.id,
+          materialName: it.name,
+          materialSpec1: it.spec1,
+          materialSpec2: it.spec2,
+          materialSpec3: it.spec3,
+          materialUnitName: it.unitName,
+          outQty: '1',
+          remark: ''
+        })
+      } else if (this.pickerType === 'product') {
+        this.formData.productId = it.id
+        this.formData.productName = it.name
+        this.formData.productUnitName = it.unitName
+        this.refreshBOM()
+      } else if (this.pickerType === 'project') {
+        this.formData.projectId = it.id
+        this.formData.projectName = it.name
+      }
+      this.showPicker = false
+    },
+    async refreshBOM() {
+      if (!this.formData.productId) return
+      uni.showLoading({ title: '计算 BOM...' })
+      try {
+        const res = await getProductBomList(this.formData.productId)
+        const bomList = res.data || []
+        const pQty = parseFloat(this.formData.productQty) || 0
+        
+        this.formData.items = bomList.map(bom => ({
+          materialId: bom.materialId,
+          materialName: bom.materialName,
+          materialSpec1: bom.materialSpec1,
+          materialSpec2: bom.materialSpec2,
+          materialSpec3: bom.materialSpec3,
+          materialUnitName: bom.materialUnitName,
+          outQty: (bom.usageQty * pQty).toFixed(2),
+          remark: `BOM 自动计算: ${bom.usageQty} x ${pQty}`
+        }))
+      } catch (e) {
+        uni.showToast({ title: 'BOM 加载失败', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    },
+    onProductQtyChange() {
+      let qty = parseFloat(this.formData.productQty)
+      if (isNaN(qty) || qty <= 0) qty = 1
+      this.formData.productQty = qty.toString()
+      if (this.formData.outMode === 2) {
+        // 自动更新清单数量但不重新加载整个列表，避免手动备注丢失（可选逻辑）
+        // 这里采用严格模式：数量变化即重算
+        this.refreshBOM()
+      }
+    },
+    removeItem(index) {
+      this.formData.items.splice(index, 1)
+    },
+    adjustQty(index, delta) {
+      const item = this.formData.items[index]
+      let qty = parseFloat(item.outQty) || 0
+      item.outQty = Math.max(0, qty + delta).toString()
+    },
+    getItemSpecText(item) {
+      const specs = [item.materialSpec1, item.materialSpec2, item.materialSpec3].filter(Boolean)
+      return specs.length > 0 ? specs.join(' / ') : ''
+    },
+    validateQty(index) {
+      const item = this.formData.items[index]
+      let qty = parseFloat(item.outQty)
+      if (isNaN(qty) || qty < 0) item.outQty = '0'
+      else item.outQty = qty.toString()
+    },
+    getOptDesc(it) {
+      if (this.pickerType === 'material' || this.pickerType === 'product') {
+        const specs = [it.spec1, it.spec2, it.spec3].filter(Boolean)
+        return specs.length > 0 ? specs.join(' / ') : '标准规格'
+      }
+      return it.code || '项目详情'
+    },
+    async handleSave(isConfirm) {
+      if (this.submitting) return
+      
+      // Basic Validations
+      if (!this.formData.outDate) return uni.showToast({ title: '请选择日期', icon: 'none' })
+      if (this.formData.outMode === 2 && !this.formData.productId) return uni.showToast({ title: '请选择产品', icon: 'none' })
+      if (this.formData.items.length === 0) return uni.showToast({ title: '请添加材料明细', icon: 'none' })
+      
+      this.submitting = true
+      uni.showLoading({ title: '提交中...', mask: true })
+      
+      try {
+        const dateStr = this.formData.outDate.replace(/-/g, '/')
+        const timestamp = new Date(dateStr + ' 00:00:00').getTime()
+        
+        const submitData = {
+          ...this.formData,
+          outDate: timestamp,
+          productQty: parseFloat(this.formData.productQty),
+          items: this.formData.items.map(it => ({
+            ...it,
+            outQty: parseFloat(it.outQty)
+          }))
+        }
+        
+        let targetId = this.id
+        if (this.isEdit) {
+          await updateMaterialOut(submitData)
+        } else {
+          const res = await createMaterialOut(submitData)
+          targetId = res.data || res
+        }
+        
+        if (isConfirm) {
+          await confirmMaterialOut(targetId)
+          uni.showToast({ title: '出库成功', icon: 'success' })
+        } else {
+          uni.showToast({ title: '保存成功', icon: 'success' })
+        }
+        
+        uni.setStorageSync('refreshMaterialOutList', true)
+        setTimeout(() => uni.navigateBack(), 1500)
+      } catch (e) {
+      } finally {
+        this.submitting = false
+        uni.hideLoading()
+      }
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #f8fafc;
+}
+
+.header-box { background-color: #ffffff; border-bottom: 1rpx solid #e2e8f0; }
+.status-bar { height: var(--status-bar-height); width: 100%; }
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 32rpx;
+}
+.back-btn { width: 80rpx; display: flex; align-items: center; }
+.header-title { flex: 1; text-align: center; font-size: 34rpx; font-weight: 700; color: #0f172a; }
+.submit-text { font-size: 28rpx; color: #2563eb; font-weight: 700; padding: 20rpx; }
+
+.form-scroll { flex: 1; height: 0; }
+.form-content { padding: 32rpx; }
+
+.mode-selector-card {
+  display: flex;
+  background-color: #ffffff;
+  border-radius: 32rpx;
+  padding: 12rpx;
+  border: 1rpx solid #e2e8f0;
+  margin-bottom: 40rpx;
+}
+.mode-item {
+  flex: 1;
+  padding: 24rpx;
+  border-radius: 24rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4rpx;
+  transition: all 0.2s;
+  
+  .mode-name { font-size: 28rpx; font-weight: 800; color: #475569; }
+  .mode-desc { font-size: 20rpx; color: #94a3b8; }
+  
+  &.active {
+    background-color: #2563eb;
+    .mode-name { color: #ffffff; }
+    .mode-desc { color: rgba(255,255,255,0.7); }
+    box-shadow: 0 8rpx 16rpx rgba(37, 99, 235, 0.2);
+  }
+}
+
+.form-section { margin-bottom: 40rpx; }
+.section-title { font-size: 22rpx; font-weight: 800; color: #94a3b8; margin: 0 0 16rpx 12rpx; text-transform: uppercase; letter-spacing: 0.1em; }
+.form-card { background-color: #ffffff; border-radius: 32rpx; padding: 0 32rpx; border: 1rpx solid #e2e8f0; }
+
+.form-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx 0;
+  border-bottom: 1rpx solid #f1f5f9;
+  &:last-child { border-bottom: none; }
+  &.vertical { flex-direction: column; align-items: flex-start; gap: 16rpx; }
+}
+
+.item-label { display: flex; align-items: center; gap: 4rpx; .label-text { font-size: 28rpx; font-weight: 600; color: #475569; } .required { color: #ef4444; } }
+.picker-value-box { display: flex; align-items: center; height: 60rpx; .value-text { font-size: 28rpx; color: #1e293b; font-weight: 700; } .placeholder-text { font-size: 28rpx; color: #cbd5e1; } }
+
+.qty-stepper-mini {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  background-color: #f1f5f9;
+  padding: 8rpx 20rpx;
+  border-radius: 12rpx;
+  .mini-qty-val { width: 80rpx; text-align: center; font-size: 28rpx; font-weight: 700; color: #2563eb; }
+  .unit-text { font-size: 22rpx; color: #94a3b8; }
+}
+
+.remark-input { width: 100%; min-height: 120rpx; font-size: 28rpx; }
+
+.section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
+.add-item-link { font-size: 26rpx; font-weight: 700; color: #2563eb; }
+
+.item-edit-card { background-color: #ffffff; border-radius: 32rpx; padding: 24rpx; border: 1rpx solid #e2e8f0; margin-bottom: 24rpx; }
+.item-card-header { display: flex; justify-content: space-between; padding-bottom: 16rpx; border-bottom: 1rpx dashed #f1f5f9; margin-bottom: 16rpx; }
+.item-index { font-size: 22rpx; font-weight: 800; color: #cbd5e1; }
+.remove-btn { color: #f43f5e; padding: 4rpx; }
+.item-name-block { display: flex; align-items: baseline; gap: 12rpx; margin-bottom: 24rpx; .item-name { font-size: 30rpx; font-weight: 700; } .spec-label { font-size: 22rpx; color: #94a3b8; } }
+
+.qty-input-box { display: flex; align-items: center; gap: 20rpx; margin-bottom: 20rpx; .input-label { font-size: 24rpx; color: #64748b; } }
+.qty-stepper { display: flex; height: 72rpx; background-color: #f1f5f9; border-radius: 12rpx; overflow: hidden; .step-btn { width: 72rpx; display: flex; align-items: center; justify-content: center; background-color: #e2e8f0; color: #475569; font-size: 32rpx; } .qty-val { width: 100rpx; text-align: center; font-size: 30rpx; font-weight: 800; } }
+
+.item-remark-input { background-color: #f8fafc; height: 72rpx; border-radius: 12rpx; padding: 0 20rpx; font-size: 24rpx; }
+
+.empty-items-placeholder { height: 200rpx; border: 3rpx dashed #cbd5e1; border-radius: 32rpx; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 26rpx; }
+
+/* Modal Styles */
+.modal-root { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; justify-content: flex-end; }
+.modal-mask { position: absolute; inset: 0; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(4px); }
+.modal-body { position: relative; background-color: #ffffff; border-radius: 48rpx 48rpx 0 0; height: 80vh; display: flex; flex-direction: column; }
+.modal-header { padding: 32rpx; border-bottom: 1rpx solid #f1f5f9; }
+.modal-title { font-size: 32rpx; font-weight: 800; margin-bottom: 20rpx; display: block; }
+.search-box { display: flex; align-items: center; height: 80rpx; background-color: #f1f5f9; border-radius: 16rpx; padding: 0 20rpx; gap: 12rpx; .modal-search-input { flex: 1; font-size: 26rpx; } }
+.modal-scroll { flex: 1; height: 0; }
+.option-item { display: flex; justify-content: space-between; align-items: center; padding: 32rpx; border-bottom: 1rpx solid #f8fafc; &:active { background-color: #f1f5f9; } }
+.option-info { display: flex; flex-direction: column; gap: 4rpx; .option-name { font-size: 28rpx; font-weight: 700; } .option-desc { font-size: 22rpx; color: #94a3b8; } }
+.option-meta { font-size: 24rpx; color: #64748b; font-weight: 600; }
+.modal-footer { padding: 32rpx; }
+.modal-btn { height: 88rpx; background-color: #f1f5f9; border-radius: 20rpx; display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 700; color: #64748b; }
+
+.bottom-bar { padding: 30rpx 32rpx calc(30rpx + var(--safe-area-inset-bottom)); background-color: #ffffff; border-top: 1rpx solid #e2e8f0; }
+.btn-group { display: flex; gap: 24rpx; }
+.btn { flex: 1; height: 100rpx; border-radius: 28rpx; display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 800; &.btn-outline { border: 3rpx solid #e2e8f0; color: #64748b; } &.btn-solid.primary { background-color: #2563eb; color: #ffffff; box-shadow: 0 8rpx 20rpx rgba(37,99,235,0.2); } }
+/* tool/list style reference overrides */
+.page-container {
+  background: #f1f5f9;
+}
+
+.header-box {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  border-bottom: none;
+  box-shadow: 0 12rpx 30rpx rgba(37, 99, 235, 0.22);
+}
+
+.back-btn {
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: none;
+}
+
+.header-title,
+.submit-text {
+  color: #ffffff;
+}
+
+.form-content {
+  padding: 28rpx 28rpx 180rpx;
+}
+
+.mode-selector-card,
+.form-card,
+.item-edit-card,
+.modal-body {
+  background: #ffffff;
+  border-radius: 24rpx;
+  border: 1rpx solid #e2e8f0;
+  box-shadow: 0 12rpx 30rpx rgba(15, 23, 42, 0.06);
+}
+
+.mode-item {
+  border-radius: 20rpx;
+}
+
+.mode-item.active {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 2rpx rgba(37, 99, 235, 0.14);
+}
+
+.form-section {
+  margin-bottom: 36rpx;
+}
+
+.section-title {
+  margin-left: 8rpx;
+  color: #64748b;
+  letter-spacing: 0.08em;
+}
+
+.picker-value-box,
+.remark-input,
+.item-remark-input,
+.qty-stepper,
+.qty-stepper-mini,
+.modal-search-input {
+  background: #f8fafc;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 18rpx;
+}
+
+.add-item-link {
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 10rpx 24rpx rgba(37, 99, 235, 0.24);
+}
+
+.remove-btn {
+  border-radius: 999rpx;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.bottom-bar {
+  background: rgba(255, 255, 255, 0.96);
+  border-top: none;
+  box-shadow: 0 -12rpx 32rpx rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.btn {
+  border-radius: 999rpx;
+}
+
+.btn-outline {
+  background: #ffffff;
+  box-shadow: 0 6rpx 18rpx rgba(15, 23, 42, 0.05);
+}
+
+.btn-solid.primary {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  box-shadow: 0 12rpx 28rpx rgba(37, 99, 235, 0.26);
+}
+
+.modal-mask {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.nav-header {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex-shrink: 0;
+}
+
+.status-bar {
+  height: var(--status-bar-height);
+  width: 100%;
+}
+
+.nav-bar {
+  padding: 28rpx 36rpx 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-arrow {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.nav-arrow-hover {
+  opacity: 0.75;
+}
+
+.nav-arrow-icon {
+  width: 36rpx;
+  height: 36rpx;
+  stroke: #ffffff;
+}
+
+.nav-title {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.nav-placeholder {
+  width: 72rpx;
+  height: 72rpx;
+}
+
+.header-wave {
+  height: 24rpx;
+  position: relative;
+  overflow: hidden;
+}
+
+.wave-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48rpx;
+  background-color: #f1f5f9;
+  border-radius: 50% 50% 0 0;
+}
+</style>

@@ -1,0 +1,16 @@
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\package-info.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\rabbitmq\config\YudaoRabbitMQAutoConfiguration.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\rabbitmq\core\package-info.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\rabbitmq\package-info.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\config\YudaoRedisMQConsumerAutoConfiguration.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\config\YudaoRedisMQProducerAutoConfiguration.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\interceptor\RedisMessageInterceptor.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\job\RedisPendingMessageResendJob.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\job\RedisStreamMessageCleanupJob.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\message\AbstractRedisMessage.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\pubsub\AbstractRedisChannelMessage.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\pubsub\AbstractRedisChannelMessageListener.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\RedisMQTemplate.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\stream\AbstractRedisStreamMessage.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\core\stream\AbstractRedisStreamMessageListener.java
+D:\yudao416miniprogram\yudao-framework\yudao-spring-boot-starter-mq\src\main\java\cn\iocoder\yudao\framework\mq\redis\package-info.java

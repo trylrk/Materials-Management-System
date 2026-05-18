@@ -1,0 +1,776 @@
+<template>
+  <view class="container">
+    <!-- Header -->
+    <view class="header">
+      <view class="header-top">
+        <text class="title">添加产品</text>
+      </view>
+    </view>
+
+    <!-- Form -->
+    <view class="form-container">
+      <!-- Basic Info Card -->
+      <view class="form-card">
+        <view class="card-title">
+          <uni-icons type="info" size="18" color="#0052cc"></uni-icons>
+          <text class="card-title-text">基本信息</text>
+        </view>
+
+        <!-- Product Name -->
+        <view class="form-item">
+          <text class="form-label required">产品名称</text>
+          <input 
+            class="form-input" 
+            v-model="formData.name" 
+            placeholder="请输入产品名称"
+            placeholder-class="input-placeholder"
+          />
+        </view>
+
+        <!-- Spec -->
+        <view class="form-item">
+          <text class="form-label">产品规格</text>
+          <view class="spec-row">
+            <input 
+              class="form-input spec-input" 
+              v-model="formData.spec1" 
+              placeholder="规格1"
+              placeholder-class="input-placeholder"
+            />
+            <text class="spec-separator">*</text>
+            <input 
+              class="form-input spec-input" 
+              v-model="formData.spec2" 
+              placeholder="规格2"
+              placeholder-class="input-placeholder"
+            />
+            <text class="spec-separator">*</text>
+            <input 
+              class="form-input spec-input" 
+              v-model="formData.spec3" 
+              placeholder="规格3"
+              placeholder-class="input-placeholder"
+            />
+          </view>
+        </view>
+
+        <!-- Unit -->
+        <view class="form-item">
+          <text class="form-label required">单位</text>
+          <picker 
+            :value="unitIndex" 
+            :range="unitList" 
+            range-key="name"
+            @change="onUnitChange"
+            class="form-picker"
+          >
+            <view class="picker-content">
+              <text v-if="formData.unitId">{{ selectedUnitName }}</text>
+              <text v-else class="picker-placeholder">请选择单位</text>
+              <uni-icons type="bottom" size="14" color="#94a3b8"></uni-icons>
+            </view>
+          </picker>
+        </view>
+
+        <!-- Remark -->
+        <view class="form-item">
+          <text class="form-label">备注</text>
+          <textarea 
+            class="form-textarea" 
+            v-model="formData.remark" 
+            placeholder="请输入备注信息"
+            placeholder-class="input-placeholder"
+            :adjust-position="true"
+          />
+        </view>
+      </view>
+
+      <!-- Stock Info Card -->
+      <view class="form-card">
+        <view class="card-title">
+          <uni-icons type="wallet" size="18" color="#0052cc"></uni-icons>
+          <text class="card-title-text">库存设置</text>
+        </view>
+
+        <!-- Total Stock -->
+        <view class="form-item">
+          <text class="form-label required">总库存</text>
+          <input 
+            class="form-input" 
+            type="digit"
+            v-model="stockInput" 
+            placeholder="请输入总库存数量"
+            placeholder-class="input-placeholder"
+            @input="onStockInput"
+          />
+        </view>
+
+        <!-- Project Allocation Section -->
+        <view class="form-item">
+          <view class="allocation-toggle" @click="toggleAllocation">
+            <uni-icons :type="showAllocation ? 'bottom' : 'right'" size="14" color="#0052cc"></uni-icons>
+            <text class="toggle-text">{{ showAllocation ? '收起项目分配' : '分配到具体项目' }}</text>
+          </view>
+        </view>
+
+        <!-- Project Selection -->
+        <view class="allocation-section" v-if="showAllocation">
+          <view class="allocation-header">
+            <text class="allocation-title">项目分配</text>
+            <view class="allocation-stats">
+              <view class="stat-item">
+                <text class="stat-label">总库存</text>
+                <text class="stat-value total">{{ parseFloat(stockInput || 0).toFixed(3) }}</text>
+              </view>
+              <view class="stat-item">
+                <text class="stat-label">已分配</text>
+                <text class="stat-value allocated">{{ allocatedStockSum.toFixed(3) }}</text>
+              </view>
+              <view class="stat-item">
+                <text class="stat-label">未分配</text>
+                <text class="stat-value unallocated">{{ unallocatedStock.toFixed(3) }}</text>
+              </view>
+            </view>
+          </view>
+
+          <view 
+            class="project-item"
+            v-for="(proj, index) in allocatedProjects"
+            :key="index"
+          >
+            <view class="project-info">
+              <text class="project-index">{{ index + 1 }}</text>
+              <text class="project-name">{{ proj.projectName }}</text>
+            </view>
+            <view class="project-stock-input">
+              <input 
+                class="stock-input" 
+                type="digit"
+                v-model="proj.stockQty"
+                placeholder="0"
+                @input="onAllocationChange"
+              />
+            </view>
+            <view class="project-delete" @click="removeProject(index)">
+              <uni-icons type="close" size="16" color="#ef4444"></uni-icons>
+            </view>
+          </view>
+
+          <view class="add-project-btn" @click="showProjectPicker">
+            <uni-icons type="plus" size="16" color="#0052cc"></uni-icons>
+            <text class="add-project-text">添加项目</text>
+          </view>
+
+          <!-- Unallocated Stock Info -->
+          <view class="unallocated-info" v-if="unallocatedStock < parseFloat(stockInput || 0)">
+            <uni-icons type="info" size="14" color="#f59e0b"></uni-icons>
+            <text class="unallocated-hint">
+              剩余 {{ unallocatedStock.toFixed(3) }} {{ selectedUnitName }} 将作为未分配库存
+            </text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Footer -->
+    <view class="footer">
+      <button class="btn-cancel" @click="handleCancel">取消</button>
+      <button class="btn-submit" @click="handleSubmit" :loading="submitting">确认创建</button>
+    </view>
+  </view>
+</template>
+
+<script>
+import { createProduct, saveProductStock, getProjectSimpleList } from '@/api/wms/product'
+import { getUnitSimpleList } from '@/api/wms/unit'
+
+export default {
+  data() {
+    return {
+      formData: {
+        name: '',
+        spec1: '',
+        spec2: '',
+        spec3: '',
+        unitId: null,
+        remark: '',
+        stockQty: 0
+      },
+      stockInput: '',
+      unitList: [],
+      showAllocation: false,
+      allocatedProjects: [],
+      selectedProjects: [],
+      submitting: false
+    }
+  },
+  computed: {
+    unitIndex() {
+      if (!this.formData.unitId) return -1
+      return this.unitList.findIndex(u => u.id === this.formData.unitId)
+    },
+    selectedUnitName() {
+      const unit = this.unitList.find(u => u.id === this.formData.unitId)
+      return unit ? unit.name : ''
+    },
+    allocatedStockSum() {
+      return this.allocatedProjects.reduce((sum, proj) => {
+        return sum + (parseFloat(proj.stockQty) || 0)
+      }, 0)
+    },
+    unallocatedStock() {
+      const total = parseFloat(this.stockInput) || 0
+      const allocated = this.allocatedStockSum
+      return Math.max(0, total - allocated)
+    }
+  },
+  onLoad() {
+    this.loadUnits()
+  },
+  methods: {
+    async loadUnits() {
+      try {
+        const res = await getUnitSimpleList()
+        this.unitList = res.data || res || []
+      } catch (error) {
+        console.error('加载单位列表失败:', error)
+        uni.showToast({
+          title: '加载单位失败',
+          icon: 'none'
+        })
+      }
+    },
+
+    onUnitChange(e) {
+      const index = e.detail.value
+      if (index >= 0 && this.unitList[index]) {
+        this.formData.unitId = this.unitList[index].id
+      }
+    },
+
+    onStockInput(e) {
+      this.stockInput = e.detail.value || '0'
+      this.onAllocationChange()
+    },
+
+    toggleAllocation() {
+      this.showAllocation = !this.showAllocation
+    },
+
+    onAllocationChange() {
+      const total = parseFloat(this.stockInput) || 0
+      let allocated = this.allocatedStockSum
+      
+      if (allocated > total) {
+        uni.showToast({
+          title: '分配库存不能超过总库存',
+          icon: 'none'
+        })
+      }
+    },
+
+    async showProjectPicker() {
+      try {
+        const res = await getProjectSimpleList()
+        const projectList = res.data || res || []
+        
+        if (projectList.length === 0) {
+          uni.showToast({
+            title: '暂无可分配的项目',
+            icon: 'none'
+          })
+          return
+        }
+
+        const availableProjects = projectList.filter(p => 
+          !this.selectedProjects.includes(p.id)
+        )
+
+        if (availableProjects.length === 0) {
+          uni.showToast({
+            title: '所有项目已添加',
+            icon: 'none'
+          })
+          return
+        }
+
+        uni.showActionSheet({
+          itemList: availableProjects.map(p => p.name),
+          success: (res) => {
+            const selectedProject = availableProjects[res.tapIndex]
+            this.selectedProjects.push(selectedProject.id)
+            this.allocatedProjects.push({
+              projectId: selectedProject.id,
+              projectName: selectedProject.name,
+              stockQty: ''
+            })
+          }
+        })
+      } catch (error) {
+        console.error('加载项目列表失败:', error)
+        uni.showToast({
+          title: '加载项目失败',
+          icon: 'none'
+        })
+      }
+    },
+
+    removeProject(index) {
+      const project = this.allocatedProjects[index]
+      this.selectedProjects = this.selectedProjects.filter(id => id !== project.projectId)
+      this.allocatedProjects.splice(index, 1)
+    },
+
+    async handleSubmit() {
+      if (!this.formData.name) {
+        uni.showToast({
+          title: '请输入产品名称',
+          icon: 'none'
+        })
+        return
+      }
+
+      if (!this.formData.unitId) {
+        uni.showToast({
+          title: '请选择单位',
+          icon: 'none'
+        })
+        return
+      }
+
+      const stockQty = parseFloat(this.stockInput) || 0
+      if (stockQty < 0) {
+        uni.showToast({
+          title: '库存数量不能为负数',
+          icon: 'none'
+        })
+        return
+      }
+
+      const totalAllocated = this.allocatedProjects.reduce((sum, proj) => {
+        return sum + (parseFloat(proj.stockQty) || 0)
+      }, 0)
+
+      if (totalAllocated > stockQty) {
+        uni.showToast({
+          title: '分配库存不能超过总库存',
+          icon: 'none'
+        })
+        return
+      }
+
+      this.submitting = true
+
+      try {
+        const stockAllocations = []
+        this.allocatedProjects.forEach(proj => {
+          const allocatedQty = parseFloat(proj.stockQty) || 0
+          if (allocatedQty > 0) {
+            stockAllocations.push({
+              projectId: proj.projectId,
+              stockQty: allocatedQty
+            })
+          }
+        })
+
+        const productData = {
+          name: this.formData.name,
+          unitId: this.formData.unitId,
+          spec1: this.formData.spec1,
+          spec2: this.formData.spec2,
+          spec3: this.formData.spec3,
+          remark: this.formData.remark,
+          stockQty: stockQty,
+          stockAllocations: stockAllocations
+        }
+
+        await createProduct(productData)
+
+        uni.showToast({
+          title: '创建成功',
+          icon: 'success'
+        })
+
+        setTimeout(() => {
+          uni.navigateBack()
+        }, 1500)
+      } catch (error) {
+        console.error('创建失败:', error)
+        
+        let errorMsg = '创建失败'
+        if (error.code === 100230000) {
+          errorMsg = '产品名称已存在'
+        } else if (error.message) {
+          errorMsg = error.message
+        }
+        
+        uni.showToast({
+          title: errorMsg,
+          icon: 'none',
+          duration: 2000
+        })
+      } finally {
+        this.submitting = false
+      }
+    },
+
+    handleCancel() {
+      uni.navigateBack()
+    }
+  }
+}
+</script>
+
+<style scoped>
+.container {
+  min-height: 100vh;
+  background-color: #f8fafc;
+  padding-bottom: 100px;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: rgba(248, 250, 252, 0.95);
+  backdrop-filter: blur(12px);
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.form-container {
+  padding: 16px;
+}
+
+.form-card {
+  background-color: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.card-title-text {
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.form-item {
+  margin-bottom: 16px;
+}
+
+.form-item:last-child {
+  margin-bottom: 0;
+}
+
+.form-label {
+  display: block;
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.form-label.required::before {
+  content: '*';
+  color: #ef4444;
+  margin-right: 4px;
+}
+
+.form-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #334155;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  border-color: #0052cc;
+}
+
+.input-placeholder {
+  color: #94a3b8;
+}
+
+.spec-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spec-input {
+  flex: 1;
+}
+
+.spec-separator {
+  color: #94a3b8;
+  font-size: 16px;
+}
+
+.form-picker {
+  width: 100%;
+}
+
+.picker-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #334155;
+}
+
+.picker-placeholder {
+  color: #94a3b8;
+}
+
+.form-textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #334155;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.form-textarea:focus {
+  border-color: #0052cc;
+}
+
+.allocation-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+}
+
+.toggle-text {
+  font-size: 14px;
+  color: #0052cc;
+  font-weight: 500;
+}
+
+.allocation-section {
+  margin-top: 16px;
+  padding: 12px;
+  background-color: #f8fafc;
+  border-radius: 8px;
+}
+
+.allocation-header {
+  margin-bottom: 12px;
+}
+
+.allocation-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+
+.allocation-stats {
+  display: flex;
+  gap: 12px;
+}
+
+.stat-item {
+  flex: 1;
+  background-color: #fff;
+  border-radius: 6px;
+  padding: 8px;
+  text-align: center;
+}
+
+.stat-label {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stat-value.total {
+  color: #0f172a;
+}
+
+.stat-value.allocated {
+  color: #0052cc;
+}
+
+.stat-value.unallocated {
+  color: #f59e0b;
+}
+
+.project-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background-color: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.project-info {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-index {
+  width: 24px;
+  height: 24px;
+  background-color: #0052cc;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.project-name {
+  flex: 1;
+  font-size: 14px;
+  color: #334155;
+}
+
+.stock-input {
+  width: 100px;
+  height: 36px;
+  padding: 0 8px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 14px;
+  text-align: right;
+  color: #0052cc;
+  font-weight: 600;
+}
+
+.project-delete {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.add-project-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 2px dashed #e2e8f0;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.add-project-text {
+  font-size: 14px;
+  color: #0052cc;
+  font-weight: 500;
+}
+
+.unallocated-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 10px;
+  background-color: #fef3c7;
+  border-radius: 6px;
+}
+
+.unallocated-hint {
+  font-size: 12px;
+  color: #92400e;
+}
+
+.footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  background-color: #fff;
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.btn-cancel,
+.btn-submit {
+  flex: 1;
+  height: 48px;
+  border-radius: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.btn-cancel {
+  background-color: #f1f5f9;
+  color: #64748b;
+  border: none;
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, #0052cc 0%, #003d99 100%);
+  color: #fff;
+  border: none;
+}
+
+.btn-submit[loading] {
+  opacity: 0.7;
+}
+</style>

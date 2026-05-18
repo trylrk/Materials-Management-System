@@ -1,0 +1,598 @@
+<template>
+  <view class="main-container">
+    <!-- BEGIN: TopHeader -->
+    <view class="header-container">
+      <view class="status-bar"></view>
+      <header class="header">
+        <view class="header-left">
+          <view class="logo-box">
+            <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+            </svg>
+          </view>
+          <text class="header-title">物资管理</text>
+        </view>
+      </header>
+    </view>
+    <!-- END: TopHeader -->
+
+    <scroll-view scroll-y class="scroll-body">
+      <!-- BEGIN: ReminderSection -->
+      <view class="p-4">
+        <view class="reminder-card shadow-sm">
+          <view class="reminder-header">
+            <view class="title-with-bar">
+              <view class="orange-bar"></view>
+              <text class="section-title">今日提醒</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_REMINDER_CREATE)" class="add-btn-v" @click="handleNav('新增提醒')">
+              <svg class="h-4 w-4 mr-0-5" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+              </svg>
+              <text class="btn-text">新增</text>
+            </view>
+          </view>
+          <view class="reminder-body">
+            <view class="reminder-item bg-orange-light p-3 border-orange">
+              <view class="reminder-icon-box">
+                <svg class="h-5 w-5 text-orange-500" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <view class="reminder-content">
+                <view class="reminder-text">
+                  您有一个 <text class="font-bold text-slate-900">XXX产品</text> 待采购
+                </view>
+                <text class="reminder-time">截止日期 2026年1月1日</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <!-- END: ReminderSection -->
+
+      <!-- BEGIN: MainBodyGrid -->
+      <view class="px-4 space-y-6 pb-20">
+        <!-- Module 1: Project Management -->
+        <view class="module-section">
+          <view class="title-with-bar mb-3">
+            <view class="primary-bar"></view>
+            <text class="section-title uppercase">项目管理</text>
+          </view>
+          <view class="grid grid-cols-4 shadow-sm bg-white p-4-v rounded-8">
+            <view v-if="hasPerm(PERM.WMS_PROJECT_LIST)" class="grid-item-v" @click="handleNav('项目列表')">
+              <view class="icon-wrapper bg-blue-50 text-blue-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">项目列表</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_MYPROJECT_LIST)" class="grid-item-v" @click="handleNav('我的项目')">
+              <view class="icon-wrapper bg-indigo-50 text-indigo-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">我的项目</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_OUTSTOCK_CREATE)" class="grid-item-v" @click="handleNav('申请出库')">
+              <view class="icon-wrapper bg-sky-50 text-sky-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">申请出库</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_OUTSTOCK_AUDIT)" class="grid-item-v" @click="handleNav('确认出库')">
+              <view class="icon-wrapper bg-orange-50 text-orange-600 relative">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+                <view class="badge-v">5</view>
+              </view>
+              <text class="grid-label">确认出库</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- Module 2: Product Warehouse -->
+        <view class="module-section">
+          <view class="title-with-bar mb-3">
+            <view class="primary-bar"></view>
+            <text class="section-title uppercase">产品库</text>
+          </view>
+          <view class="grid grid-cols-4 shadow-sm bg-white p-4-v rounded-8">
+            <view v-if="hasPerm(PERM.WMS_INSTOCK_LIST)" class="grid-item-v" @click="handleNav('产品入库')">
+              <view class="icon-wrapper bg-emerald-50 text-emerald-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">产品入库</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_OUTSTOCK_CREATE)" class="grid-item-v" @click="handleNav('产品出库')">
+              <view class="icon-wrapper bg-rose-50 text-rose-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M13 8l4 4m0 0l-4 4m4-4H3m13-4V7a3 3 0 013-3h1a3 3 0 013 3v10a3 3 0 01-3 3h-1a3 3 0 01-3-3v-1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">产品出库</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_STOCK_LIST)" class="grid-item-v" @click="handleNav('库存管理')">
+              <view class="icon-wrapper bg-violet-50 text-violet-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">库存管理</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_PRODUCT_CHECK_LIST)" class="grid-item-v" @click="handleNav('产品盘点')">
+              <view class="icon-wrapper bg-amber-50 text-amber-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">产品盘点</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- Module 3: Material Warehouse -->
+        <view class="module-section">
+          <view class="title-with-bar mb-3">
+            <view class="primary-bar"></view>
+            <text class="section-title uppercase">材料库</text>
+          </view>
+          <view class="grid grid-cols-4 shadow-sm bg-white p-4-v rounded-8">
+            <view v-if="hasPerm(PERM.WMS_MATERIAL_LIST)" class="grid-item-v" @click="handleNav('材料库存')">
+              <view class="icon-wrapper bg-violet-50 text-violet-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">材料库存</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_MATERIAL_IN_LIST)" class="grid-item-v" @click="handleNav('材料入库')">
+              <view class="icon-wrapper bg-teal-50 text-teal-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">材料入库</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_MATERIAL_OUT_LIST)" class="grid-item-v" @click="handleNav('材料出库')">
+              <view class="icon-wrapper bg-rose-50 text-rose-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M13 8l4 4m0 0l-4 4m4-4H3m13-4V7a3 3 0 013-3h1a3 3 0 013 3v10a3 3 0 01-3 3h-1a3 3 0 01-3-3v-1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">材料出库</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_MATERIAL_CHECK_LIST)" class="grid-item-v" @click="handleNav('材料盘点')">
+              <view class="icon-wrapper bg-amber-50 text-amber-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">材料盘点</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_CHECK_LIST)" class="grid-item-v" @click="handleNav('库存盘点')">
+              <view class="icon-wrapper bg-cyan-50 text-cyan-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">库存盘点</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- Module 4: Tool Management -->
+        <view class="module-section">
+          <view class="title-with-bar mb-3">
+            <view class="primary-bar"></view>
+            <text class="section-title uppercase">工具管理</text>
+          </view>
+          <view class="grid grid-cols-4 shadow-sm bg-white p-4-v rounded-8">
+            <view v-if="hasPerm(PERM.WMS_TOOL_BORROW)" class="grid-item-v" @click="handleNav('借出')">
+              <view class="icon-wrapper bg-orange-50-v text-orange-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">借出</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_TOOL_RETURN)" class="grid-item-v" @click="handleNav('归还')">
+              <view class="icon-wrapper bg-lime-50 text-lime-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M5 10l7-7m0 0l7 7m-7-7v18" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">归还</text>
+            </view>
+            <view v-if="hasPerm(PERM.WMS_TOOL_LIST)" class="grid-item-v" @click="handleNav('工具库查询')">
+              <view class="icon-wrapper bg-slate-100-v text-slate-600">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M10 21l6-6m-3.87-1.314a7.5 7.5 0 119.9-9.9l4.5 4.5a3.536 3.536 0 01-5 5l-4.5-4.5z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </view>
+              <text class="grid-label">工具库查询</text>
+            </view>
+            <view v-if="!hasPerm(PERM.WMS_TOOL_BORROW) && !hasPerm(PERM.WMS_TOOL_RETURN) && !hasPerm(PERM.WMS_TOOL_LIST)" class="grid-item-v opacity-0 pointer-events-none">
+              <view class="icon-wrapper"></view>
+              <text class="grid-label">无</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <!-- END: MainBodyGrid -->
+    </scroll-view>
+  </view>
+</template>
+
+<script>
+import { hasPerm } from '@/utils/permission'
+import PERM from '@/utils/perm'
+
+export default {
+  data() {
+    return {
+      hasPerm: hasPerm,
+      PERM: PERM
+    }
+  },
+  onLoad() {
+  },
+  methods: {
+    handleNav(title) {
+      const permissionMap = {
+        '项目列表': PERM.WMS_PROJECT_LIST,
+        '我的项目': PERM.WMS_MYPROJECT_LIST,
+        '申请出库': PERM.WMS_OUTSTOCK_CREATE,
+        '确认出库': PERM.WMS_OUTSTOCK_AUDIT,
+        '产品入库': PERM.WMS_INSTOCK_LIST,
+        '产品出库': PERM.WMS_OUTSTOCK_CREATE,
+        '库存管理': PERM.WMS_STOCK_LIST,
+        '库存审计': PERM.WMS_STOCK_LIST,
+        '产品盘点': PERM.WMS_PRODUCT_CHECK_LIST,
+        '材料库存': PERM.WMS_MATERIAL_LIST,
+        '材料入库': PERM.WMS_MATERIAL_IN_LIST,
+        '材料出库': PERM.WMS_MATERIAL_OUT_LIST,
+        '材料盘点': PERM.WMS_MATERIAL_CHECK_LIST,
+        '库存盘点': PERM.WMS_CHECK_LIST,
+        '借出': PERM.WMS_TOOL_BORROW,
+        '归还': PERM.WMS_TOOL_RETURN,
+        '工具库查询': PERM.WMS_TOOL_LIST,
+        '新增提醒': PERM.WMS_REMINDER_CREATE,
+      }
+      const requiredPerm = permissionMap[title]
+      if (requiredPerm && !hasPerm(requiredPerm)) {
+        uni.showToast({
+          title: '无权限访问',
+          icon: 'none'
+        })
+        return
+      }
+      
+      const pageMap = {
+        '项目列表': '/pages/project/list',
+        '我的项目': '/pages/project/MyProject',
+        '申请出库': '/pages/productOut/form',
+        '确认出库': '/pages/productOut/list',
+        '产品入库': '/pages/productIn/list',
+        '产品出库': '/pages/product/stock',
+        '库存管理': '/pages/product/stock',
+        '产品盘点': '/pages/productCheck/list',
+        '材料入库': '/pages/materialIn/index',
+        '材料出库': '/pages/materialOut/index',
+        '材料盘点': '/pages/materialCheck/index',
+        '材料库存': '/pages/material/stock',
+      }
+      
+      const page = pageMap[title]
+      if (page) {
+        uni.navigateTo({ url: page })
+        return
+      }
+      
+      if (typeof this.$modal !== 'undefined') {
+        this.$modal.showToast(title + ' 建设中~')
+      } else {
+        uni.showToast({
+          title: title + ' 建设中~',
+          icon: 'none'
+        })
+      }
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.main-container {
+  min-height: 100vh;
+  background-color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll-body {
+  flex: 1;
+  height: 0; // Necessary for scroll-view to work in flex
+}
+
+/* Header Styles */
+.header-container {
+  background-color: #fff;
+  border-bottom: 1rpx solid #f1f5f9;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.status-bar {
+  height: var(--status-bar-height);
+  width: 100%;
+}
+
+.header {
+  padding: 24rpx 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.logo-box {
+  width: 64rpx;
+  height: 64rpx;
+  background-color: #135bec;
+  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-title {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: #1e293b;
+}
+
+.h-5 { width: 40rpx; height: 40rpx; }
+.w-5 { width: 40rpx; height: 40rpx; }
+.h-4 { width: 32rpx; height: 32rpx; }
+.w-4 { width: 32rpx; height: 32rpx; }
+.h-6 { width: 48rpx; height: 48rpx; }
+.w-6 { width: 48rpx; height: 48rpx; }
+
+/* Utilities */
+.p-4 { padding: 32rpx; }
+.px-4 { padding-left: 32rpx; padding-right: 32rpx; }
+.mb-3 { margin-bottom: 24rpx; }
+.mr-0-5 { margin-right: 4rpx; }
+.space-y-6 { 
+  & > view + view {
+    margin-top: 48rpx;
+  }
+}
+.pb-20 { padding-bottom: 160rpx; }
+.pb-10 { padding-bottom: 80rpx; }
+.pb-2 { padding-bottom: 16rpx; }
+.mt-1 { margin-top: 8rpx; }
+.mr-3 { margin-right: 24rpx; }
+
+/* Section Title with Bar */
+.title-with-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.orange-bar {
+  width: 4rpx;
+  height: 32rpx;
+  background-color: #f97316;
+  border-radius: 9999rpx;
+}
+
+.primary-bar {
+  width: 4rpx;
+  height: 32rpx;
+  background-color: #135bec;
+  border-radius: 9999rpx;
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #1e293b;
+  letter-spacing: 0.05em;
+}
+
+.uppercase { text-transform: uppercase; }
+
+/* Reminder Section */
+.reminder-card {
+  background-color: #fff;
+  border-radius: 12rpx;
+  padding: 32rpx;
+  border: 1rpx solid #f1f5f9;
+}
+
+.reminder-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.add-btn-v {
+  display: flex;
+  align-items: center;
+  color: #135bec;
+  font-size: 24rpx;
+  font-weight: 600;
+
+  .btn-text {
+    margin-left: 4rpx;
+  }
+}
+
+.reminder-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.bg-orange-light { background-color: rgba(255, 247, 237, 0.5); }
+.border-orange { border: 1rpx solid #ffedd5; }
+.p-3 { padding: 24rpx; }
+.rounded-8 { border-radius: 12rpx; }
+
+.reminder-item {
+  display: flex;
+  gap: 24rpx;
+  border-radius: 12rpx;
+}
+
+.reminder-icon-box {
+  margin-top: 4rpx;
+}
+
+.reminder-content {
+  flex: 1;
+}
+
+.reminder-text {
+  font-size: 28rpx;
+  color: #334155;
+  line-height: 1.6;
+}
+
+.text-orange-500 { color: #f97316; }
+.text-slate-900 { color: #0f172a; }
+.text-slate-500 { color: #64748b; }
+.font-bold { font-weight: bold; }
+
+.reminder-time {
+  font-size: 22rpx;
+  color: #64748b;
+  margin-top: 8rpx;
+  display: block;
+}
+
+/* Grid Layout */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.grid-cols-4 {
+  .grid-item-v {
+    width: 25%;
+  }
+}
+
+.p-4-v { padding: 32rpx; }
+
+.grid-item-v {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.icon-wrapper {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  /* Grid Colors */
+  &.bg-blue-50 { background-color: #eff6ff; }
+  &.text-blue-600 { color: #2563eb; }
+  
+  &.bg-indigo-50 { background-color: #eef2ff; }
+  &.text-indigo-600 { color: #4f46e5; }
+  
+  &.bg-sky-50 { background-color: #f0f9ff; }
+  &.text-sky-600 { color: #0284c7; }
+  
+  &.bg-orange-50 { background-color: #fff7ed; }
+  &.text-orange-600 { color: #ea580c; }
+  
+  &.bg-emerald-50 { background-color: #ecfdf5; }
+  &.text-emerald-600 { color: #059669; }
+  
+  &.bg-rose-50 { background-color: #fff1f2; }
+  &.text-rose-600 { color: #e11d48; }
+  
+  &.bg-violet-50 { background-color: #f5f3ff; }
+  &.text-violet-600 { color: #7c3aed; }
+  
+  &.bg-amber-50 { background-color: #fffbeb; }
+  &.text-amber-600 { color: #d97706; }
+  
+  &.bg-teal-50 { background-color: #f0fdfa; }
+  &.text-teal-600 { color: #0d9488; }
+  
+  &.bg-pink-50 { background-color: #fdf2f8; }
+  &.text-pink-600 { color: #db2777; }
+  
+  &.bg-fuchsia-50 { background-color: #fdf4ff; }
+  &.text-fuchsia-600 { color: #c026d3; }
+  
+  &.bg-cyan-50 { background-color: #ecfeff; }
+  &.text-cyan-600 { color: #0891b2; }
+  
+  &.bg-orange-50-v { background-color: #fff7ed; }
+  &.bg-lime-50 { background-color: #f7fee7; }
+  &.text-lime-600 { color: #65a30d; }
+  
+  &.bg-slate-100-v { background-color: #f1f5f9; }
+  &.text-slate-600 { color: #475569; }
+}
+
+.grid-label {
+  font-size: 24rpx;
+  color: #475569;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.badge-v {
+  position: absolute;
+  top: -8rpx;
+  right: -8rpx;
+  background-color: #ef4444;
+  color: #fff;
+  font-size: 20rpx;
+  font-weight: bold;
+  height: 32rpx;
+  min-width: 32rpx;
+  padding: 0 4rpx;
+  border-radius: 9999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid #fff;
+}
+
+.shadow-sm {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.opacity-0 { opacity: 0; }
+.pointer-events-none { pointer-events: none; }
+</style>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>首页 - 物资管理系统</title>
+<!-- Tailwind CSS v3 with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Font: Inter -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- BEGIN: Tailwind Configuration -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#135bec',
+              dark: '#0e45b3',
+              light: '#e7effd',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          borderRadius: {
+            'custom': '8px', // ROUND_EIGHT
+          }
+        }
+      }
+    }
+  </script>
+<!-- END: Tailwind Configuration -->
+<style data-purpose="global-typography">
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+    }
+    .grid-item-icon {
+      filter: saturate(2); /* Theme Saturation: 2 */
+    }
+  </style>
+</head>
+<body class="text-slate-900">
+<!-- BEGIN: MainContainer -->
+<main class="min-h-screen pb-10">
+<!-- BEGIN: TopHeader -->
+<header class="bg-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 border-b border-slate-100">
+<div class="flex items-center space-x-2">
+<div class="w-8 h-8 bg-primary rounded-custom flex items-center justify-center">
+<svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<h1 class="text-lg font-bold text-slate-800" style="">物资管理</h1>
+</div>
+<!-- Message Icon with Badge -->
+</header>
+<!-- END: TopHeader -->
+<!-- BEGIN: ReminderSection -->
+<section class="p-4" data-purpose="reminder-dashboard">
+<div class="bg-white rounded-custom p-4 shadow-sm border border-slate-100">
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center">
+<div class="w-1 h-4 bg-orange-500 rounded-full mr-2"></div>
+<h2 class="text-sm font-bold text-slate-800 tracking-wider">今日提醒</h2>
+</div>
+<button class="flex items-center text-primary text-xs font-semibold hover:opacity-80">
+<svg class="h-4 w-4 mr-0.5" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+新增
+</button>
+</div>
+<div class="space-y-3">
+<div class="flex items-start bg-orange-50/50 p-3 rounded-custom border border-orange-100">
+<div class="mt-1 mr-3">
+<svg class="h-5 w-5 text-orange-500" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div class="flex-1">
+<p class="text-sm text-slate-700 leading-relaxed">
+您有一个 <span class="font-bold text-slate-900">XXX产品</span> 待采购
+</p>
+<p class="text-[11px] text-slate-500 mt-1">截止日期 2026年1月1日</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ReminderSection -->
+<!-- BEGIN: MainBodyGrid -->
+<div class="px-4 space-y-6" data-purpose="navigation-grid-container">
+<!-- Module 1: Project Management -->
+<section data-purpose="module-project-management">
+<div class="flex items-center mb-3">
+<div class="w-1 h-4 bg-primary rounded-full mr-2"></div>
+<h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">项目管理</h2>
+</div>
+<div class="grid grid-cols-4 gap-4 bg-white p-4 rounded-custom shadow-sm">
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">项目列表</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">我的项目</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-sky-50 text-sky-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">申请出库</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-orange-50 text-orange-600 rounded-custom flex items-center justify-center grid-item-icon relative">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="absolute -top-1 -right-1 flex h-4 w-4"><span class="relative inline-flex rounded-full h-4 w-4 bg-red-500 text-[10px] text-white items-center justify-center font-bold">5</span></span></div>
+<span class="text-xs text-slate-600 font-medium">确认出库</span>
+</div>
+</div>
+</section>
+<!-- Module 2: Product Warehouse -->
+<section data-purpose="module-product-warehouse">
+<div class="flex items-center mb-3">
+<div class="w-1 h-4 bg-primary rounded-full mr-2"></div>
+<h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">产品库</h2>
+</div>
+<div class="grid grid-cols-4 gap-4 bg-white p-4 rounded-custom shadow-sm">
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">产品入库</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M13 8l4 4m0 0l-4 4m4-4H3m13-4V7a3 3 0 013-3h1a3 3 0 013 3v10a3 3 0 01-3 3h-1a3 3 0 01-3-3v-1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">产品出库</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-violet-50 text-violet-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium text-center leading-tight">库存管理</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-amber-50 text-amber-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium text-center leading-tight">库存审计</span>
+</div>
+</div>
+</section>
+<!-- Module 3: Material Warehouse -->
+<section data-purpose="module-material-warehouse">
+<div class="flex items-center mb-3">
+<div class="w-1 h-4 bg-primary rounded-full mr-2"></div>
+<h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">材料库</h2>
+</div>
+<div class="grid grid-cols-4 gap-4 bg-white p-4 rounded-custom shadow-sm">
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-teal-50 text-teal-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">材料入库</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-pink-50 text-pink-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium text-center leading-tight">原材料出库</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-fuchsia-50 text-fuchsia-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium text-center leading-tight">辅料出库</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-cyan-50 text-cyan-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">库存盘点</span>
+</div>
+</div>
+</section>
+<!-- Module 4: Tool Management -->
+<section data-purpose="module-tool-management">
+<div class="flex items-center mb-3">
+<div class="w-1 h-4 bg-primary rounded-full mr-2"></div>
+<h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider">工具管理</h2>
+</div>
+<div class="grid grid-cols-4 gap-4 bg-white p-4 rounded-custom shadow-sm">
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-orange-50 text-orange-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">借出</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-lime-50 text-lime-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M5 10l7-7m0 0l7 7m-7-7v18" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium">归还</span>
+</div>
+<div class="flex flex-col items-center space-y-2">
+<div class="w-12 h-12 bg-slate-100 text-slate-600 rounded-custom flex items-center justify-center grid-item-icon">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M10 21l6-6m-3.87-1.314a7.5 7.5 0 119.9-9.9l4.5 4.5a3.536 3.536 0 01-5 5l-4.5-4.5z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="text-xs text-slate-600 font-medium text-center leading-tight">工具库查询</span>
+</div>
+<!-- Placeholder for alignment -->
+<div class="flex flex-col items-center space-y-2 opacity-0 pointer-events-none">
+<div class="w-12 h-12 bg-slate-100 rounded-custom"></div>
+<span class="text-xs text-slate-600 font-medium">无</span>
+</div>
+</div>
+</section>
+</div>
+<!-- END: MainBodyGrid -->
+<!-- BEGIN: BottomNavigation -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 px-6 safe-area-bottom" data-purpose="bottom-navbar">
+<div class="flex flex-col items-center text-primary">
+<svg class="h-6 w-6" fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+</svg>
+<span class="text-[10px] font-bold mt-1">首页</span>
+</div>
+<div class="flex flex-col items-center text-slate-400">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-[10px] font-medium mt-1">我的</span>
+</div>
+</nav>
+<!-- END: BottomNavigation -->
+</main>
+<!-- END: MainContainer -->
+</body></html>

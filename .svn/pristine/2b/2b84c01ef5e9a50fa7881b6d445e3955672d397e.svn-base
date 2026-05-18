@@ -1,0 +1,251 @@
+# 现有租户（SaaS 多租户）功能梳理
+
+文档路径：`d:\projects\2026\yudao-all\ruoyi-vue-pro-boot\branches\minprogram-yx\项目文档\产品文档\租户功能梳理.md`
+
+## 0. 是否可以不启用租户？
+
+可以。系统支持通过配置关闭多租户能力（后端与前端需配合关闭），关闭后将不再执行租户隔离与跨租户访问相关逻辑。
+
+后端关闭（Spring Boot）：
+
+- 配置 `yudao.tenant.enable=false`：禁用多租户自动装配（包括 tenant-id 解析、SQL 租户条件拼接、visit-tenant-id 校验等）
+
+前端关闭（管理端）：
+
+- 配置 `VITE_APP_TENANT_ENABLE=false`：关闭请求头 `tenant-id` / `visit-tenant-id` 的注入，以及租户相关交互的开关逻辑
+
+注意事项：
+
+- 若数据库中已经存在多个租户的数据混合存储，关闭租户后会出现“数据不隔离（全量可见）”风险；通常仅建议用于单租户部署/演示环境
+
+## 1. 范围说明
+
+本文梳理仓库现有的“多租户（SaaS Tenant）”能力，包含：
+
+- 管理端页面与主要操作
+- 后端接口与权限点
+- 涉及的数据表
+- 关键业务/技术逻辑（租户隔离、跨租户访问、租户创建联动等）
+
+涉及工程（以本仓库实际路径为准）：
+
+- 后端：`yudao-module-system`、`yudao-framework`（租户中间件）
+- 前端（管理端）：`yudao-ui/yudao-ui-admin-vue3`
+
+## 2. 管理端页面清单
+
+### 2.1 租户管理
+
+- 页面：租户列表页 + 新增/编辑弹窗
+
+页面字段（核心）：
+
+- 租户编号、租户名
+- 租户套餐（packageId；0 表示“系统租户”）
+- 联系人/联系手机
+- 账号额度（accountCount）
+- 过期时间（expireTime，前端以时间戳提交）
+- 绑定域名（website）
+- 状态（启用/禁用）
+
+### 2.2 租户套餐
+
+- 页面：租户套餐列表页 + 新增/编辑弹窗（含“菜单权限”树）
+
+套餐核心字段：
+
+- 套餐名（name）
+- 状态（启用/禁用）
+- 备注（remark）
+- 菜单权限（menuIds：勾选的菜单 + 半选父节点菜单）
+
+### 2.3 租户切换（访问租户）
+
+- 页面位置：顶部工具栏“请选择租户”的下拉框（用于跨租户访问）
+
+切换行为（前端）：
+
+- 选中租户后，写入本地缓存 `visitTenantId`
+- 关闭其他标签页，仅保留当前页，并刷新当前页
+
+## 3. 页面操作梳理
+
+### 3.1 租户管理页（租户列表）
+
+搜索/筛选：
+
+- 按租户名、联系人、联系手机、租户状态、创建时间范围查询
+
+列表操作：
+
+- 新增：打开弹窗录入租户信息（创建时必填用户名/密码）
+- 编辑：修改租户信息（不再展示用户名/密码字段）
+- 删除：二次确认后删除
+- 导出：导出 Excel
+
+### 3.2 租户套餐页（租户套餐列表）
+
+搜索/筛选：
+
+- 按套餐名、状态、创建时间范围查询
+
+列表操作：
+
+- 新增套餐：设置套餐名、状态、备注、菜单权限
+- 修改套餐：调整菜单权限会联动刷新使用该套餐的租户的角色权限（见“关键逻辑”）
+- 删除套餐：若套餐正在被租户使用则禁止删除（见“关键逻辑”）
+
+### 3.3 租户切换（访问租户）
+
+- 入口：顶部下拉选择租户
+- 影响：后续请求在 Header 中携带 `visit-tenant-id`，实现“跨租户访问”
+
+### 3.4 登录/注册的租户选择
+
+登录、注册、短信登录、找回密码、社交登录等入口均需要先确定“当前租户”，常见方式：
+
+- 按“租户名”换取“租户编号”：调用 `GET /system/tenant/get-id-by-name`，将返回的租户编号缓存为当前 `tenant-id`
+- 按“域名”获取租户信息：调用 `GET /system/tenant/get-by-website`，用于基于域名自动识别租户（如有启用）
+
+## 4. 后端接口与权限点
+
+### 4.1 租户接口（/system/tenant）
+
+接口清单（含权限点）：
+
+- `GET /system/tenant/get-id-by-name`：登录页根据租户名获取租户编号（`@PermitAll` + `@TenantIgnore`）
+- `GET /system/tenant/simple-list`：获取启用租户精简列表（`@PermitAll` + `@TenantIgnore`，用于租户切换下拉）
+- `GET /system/tenant/get-by-website`：根据域名获取租户信息（`@PermitAll` + `@TenantIgnore`）
+- `POST /system/tenant/create`：创建租户（`system:tenant:create`）
+- `PUT /system/tenant/update`：更新租户（`system:tenant:update`）
+- `DELETE /system/tenant/delete?id={id}`：删除租户（`system:tenant:delete`）
+- `GET /system/tenant/get?id={id}`：租户详情（`system:tenant:query`）
+- `GET /system/tenant/page`：租户分页（`system:tenant:query`）
+- `GET /system/tenant/export-excel`：导出 Excel（`system:tenant:export`）
+
+### 4.2 租户套餐接口（/system/tenant-package）
+
+接口清单（含权限点）：
+
+- `POST /system/tenant-package/create`：创建套餐（`system:tenant-package:create`）
+- `PUT /system/tenant-package/update`：更新套餐（`system:tenant-package:update`）
+- `DELETE /system/tenant-package/delete?id={id}`：删除套餐（`system:tenant-package:delete`）
+- `GET /system/tenant-package/get?id={id}`：套餐详情（`system:tenant-package:query`）
+- `GET /system/tenant-package/page`：套餐分页（`system:tenant-package:query`）
+- `GET /system/tenant-package/simple-list`：启用套餐精简列表（无权限注解，默认走登录权限体系）
+
+### 4.3 跨租户访问权限（system:tenant:visit）
+
+关键点：
+
+- 需要 `system:tenant:visit` 权限，才允许通过 `visit-tenant-id` 切换到其他租户进行访问
+
+## 5. 前端接口封装与请求头约定
+
+### 5.1 API 封装
+
+- 前端已封装：租户、租户套餐相关 API（供页面列表/表单调用）
+- 登录相关：通过租户名换取租户编号（用于多租户登录场景）
+
+### 5.2 请求头
+
+Axios 请求拦截器会在开启多租户时附加请求头：
+
+- `tenant-id`：当前登录租户（用于数据隔离）
+- `visit-tenant-id`：访问租户（用于跨租户访问，仅登录态请求才会携带）
+
+前端开关：
+
+- `VITE_APP_TENANT_ENABLE=true` 时启用租户请求头注入
+
+## 6. 涉及数据表梳理
+
+### 6.1 多租户核心表（全局表，不带 tenant_id）
+
+- `system_tenant`：租户信息表
+  - 特点：`@TenantIgnore`；`package_id=0` 表示系统内置租户（不可删除/不可编辑部分字段）
+- `system_tenant_package`：租户套餐表
+  - 特点：`menu_ids` 以 JSON 形式存储（`Set<Long>`）
+
+### 6.2 权限/账号相关表（租户表，带 tenant_id）
+
+用于“创建租户自动生成租户管理员账号 + 权限”及“套餐变更联动权限”：
+
+- `system_users`：管理端用户表（带 tenant_id）
+- `system_role`：角色表（带 tenant_id）
+- `system_menu`：菜单表（全局/权限配置表，是否带 tenant_id 取决于实现；套餐使用其菜单 ID 集合）
+- `system_role_menu`：角色-菜单关联表
+- `system_user_role`：用户-角色关联表
+
+## 7. 关键逻辑梳理
+
+### 7.1 租户隔离：tenant-id → TenantContext → SQL 自动拼接 tenant_id
+
+链路概览：
+
+1. 前端请求头携带 `tenant-id`
+2. 后端从请求头解析租户编号写入租户上下文（TenantContext）
+3. MyBatis-Plus 多租户插件对“租户表”自动追加 `tenant_id = 当前租户` 条件
+
+表是否纳入租户隔离的判定（概要）：
+
+- 继承 `TenantBaseDO`：默认纳入租户隔离（必须存在 `tenant_id` 字段）
+- 标注 `@TenantIgnore`：默认忽略租户隔离（例如 `system_tenant` / `system_tenant_package`）
+- 配置 `yudao.tenant.ignore-tables`：可指定忽略租户隔离的表
+
+### 7.2 跨租户访问：visit-tenant-id + 权限校验 + 请求级切换
+
+触发方式：
+
+- 前端选择“访问租户”后，后续请求携带 `visit-tenant-id`
+
+后端拦截逻辑（概要）：
+
+- 若 `visit-tenant-id` 与当前 `tenant-id` 不一致：
+  - 必须是登录用户
+  - 必须拥有权限 `system:tenant:visit`
+  - 允许后将 `TenantContext` 临时切换为 `visitTenantId`
+  - 请求结束后恢复为登录用户的原租户
+
+### 7.3 创建租户：新增租户 + 自动生成租户管理员（用户/角色/权限）
+
+入口：
+
+- `POST /system/tenant/create`
+
+关键流程（概要）：
+
+1. 校验租户名/域名唯一
+2. 校验所选租户套餐存在且启用
+3. 插入 `system_tenant`
+4. 在新租户上下文内执行：
+   - 自动创建“租户管理员”角色（code = `tenant_admin`）
+   - 将套餐 `menuIds` 分配给该角色
+   - 创建租户管理员用户，并分配该角色
+   - 回填 `system_tenant.contact_user_id` 为管理员用户 ID
+
+### 7.4 套餐/租户变更：联动刷新租户权限
+
+场景 A：修改租户套餐（租户改套餐）
+
+- 若租户的 `packageId` 发生变化，会触发重算租户下角色的菜单权限：
+  - 租户管理员角色：权限覆盖为套餐全量 `menuIds`
+  - 其他角色：权限与套餐 `menuIds` 求交集（去掉超出套餐的菜单）
+
+场景 B：修改套餐菜单（套餐改 menuIds）
+
+- 若 `system_tenant_package.menu_ids` 发生变化，会遍历所有使用该套餐的租户，逐个触发刷新权限
+
+### 7.5 删除限制：系统租户/套餐使用中不可删
+
+- 内置“系统租户”：不允许删除（并限制更新）
+- 套餐被租户使用中：不允许删除
+
+### 7.6 配置项（影响行为）
+
+多租户能力是否启用、哪些请求/表需要忽略租户隔离，通常由后端配置项控制（概念说明）：
+
+- `yudao.tenant.enable`：是否开启多租户
+- `yudao.tenant.ignore-urls`：无需携带 `tenant-id` 的请求白名单（常用于支付/短信等回调类 Open API）
+- `yudao.tenant.ignore-visit-urls`：忽略跨租户访问（visit）校验的 URL（通常用于“个人维度”接口）
+- `yudao.tenant.ignore-tables`：忽略租户隔离的表（全局表）

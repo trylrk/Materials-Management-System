@@ -1,0 +1,31 @@
+package cn.iocoder.yudao.module.wms.dal.mysql.reminder;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.wms.controller.admin.reminder.vo.WmsReminderPageReqVO;
+import cn.iocoder.yudao.module.wms.dal.dataobject.reminder.WmsReminderDO;
+import org.apache.ibatis.annotations.Mapper;
+
+/**
+ * Reminder mapper.
+ */
+@Mapper
+public interface WmsReminderMapper extends BaseMapperX<WmsReminderDO> {
+
+    /**
+     * Query reminders by page.
+     *
+     * @param reqVO page request
+     * @return page result
+     */
+    default PageResult<WmsReminderDO> selectPage(WmsReminderPageReqVO reqVO) {
+        return selectPage(reqVO, new LambdaQueryWrapperX<WmsReminderDO>()
+                .likeIfPresent(WmsReminderDO::getContent, reqVO.getContent())
+                .betweenIfPresent(WmsReminderDO::getDeadlineTime, reqVO.getDeadlineTime())
+                .betweenIfPresent(WmsReminderDO::getCreateTime, reqVO.getCreateTime())
+                .orderByAsc(WmsReminderDO::getDeadlineTime)
+                .orderByDesc(WmsReminderDO::getId));
+    }
+
+}

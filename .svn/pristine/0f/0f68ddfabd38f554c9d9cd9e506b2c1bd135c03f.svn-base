@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0052cc",
+                        "background-light": "#f8f6f6",
+                        "background-dark": "#221610",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<title>申请出库</title>
+<style>
+        body {
+            min-height: max(884px, 100dvh);
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+<div class="max-w-4xl mx-auto flex items-center p-4">
+<button class="p-2 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-full transition-colors">
+<span class="material-symbols-outlined align-middle">arrow_back</span>
+</button>
+<h1 class="ml-4 text-xl font-bold tracking-tight">申请出库</h1>
+</div>
+</header>
+<main class="max-w-4xl mx-auto p-4 space-y-6 pb-32">
+<!-- Section 1: Project Basic Info -->
+<section class="bg-white dark:bg-slate-900/50 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-primary">info</span>
+<h2 class="text-lg font-bold">项目基本信息</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-y-4 gap-x-8">
+<div class="space-y-1">
+<p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">项目名称</p>
+<p class="text-sm font-semibold">某办公楼装修工程</p>
+</div>
+<div class="space-y-1">
+<p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">项目编号</p>
+<p class="text-sm font-semibold">PJ2023102401</p>
+</div>
+<div class="space-y-1">
+<p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">负责人</p>
+<p class="text-sm font-semibold">张经理</p>
+</div>
+</div>
+</section>
+<!-- Section 2: Product List -->
+<section class="space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">inventory_2</span>
+<h2 class="text-lg font-bold">出库产品列表</h2>
+</div>
+<button class="flex items-center gap-1 text-sm font-semibold text-primary hover:bg-primary/10 px-3 py-1.5 rounded-lg transition-colors">
+<span class="material-symbols-outlined text-base">add_circle</span>
+                新增产品
+            </button>
+</div>
+<!-- Product Items -->
+<div class="space-y-3">
+<div class="bg-white dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+<div class="flex justify-between items-center">
+<div class="flex-1"><div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">产品条目 #1</div><p class="text-sm font-medium leading-relaxed mb-2">复合木地板 - A型 / 1200*200mm / 厚度 12mm / 柚木色</p><div class="flex items-center gap-1.5"><span class="text-xs font-medium text-slate-500">出库数量:</span><span class="text-sm font-bold text-primary">10</span><span class="text-xs text-slate-400 ml-0.5">平米</span></div></div>
+<button class="ml-4 text-slate-400 hover:text-red-500 transition-colors p-1">
+<span class="material-symbols-outlined">delete</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 3: Accessories List -->
+<section class="space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">build</span>
+<h2 class="text-lg font-bold">出库辅料列表</h2>
+</div>
+<button class="flex items-center gap-1 text-sm font-semibold text-primary hover:bg-primary/10 px-3 py-1.5 rounded-lg transition-colors">
+<span class="material-symbols-outlined text-base">add_circle</span>
+                新增辅料
+            </button>
+</div>
+<!-- Accessory Items -->
+<div class="space-y-3">
+<div class="bg-white dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800"><div class="flex justify-between items-start"><div class="flex-1"><div class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">辅料条目 #1</div><p class="text-sm font-medium leading-relaxed mb-2">玻璃胶 - 白色 / 300ml / 中性环保型 / 白色</p><div class="flex items-center gap-1.5"><span class="text-xs font-medium text-slate-500">出库数量:</span><span class="text-sm font-bold text-primary">12</span><span class="text-xs text-slate-400 ml-0.5">支</span></div></div><button class="ml-4 text-slate-400 hover:text-red-500 transition-colors p-1"><span class="material-symbols-outlined">delete</span></button></div></div>
+</div>
+</section>
+<!-- Remarks Section -->
+<section class="space-y-4">
+<h2 class="text-lg font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">notes</span>
+            出库备注
+        </h2>
+<textarea class="w-full bg-white dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 rounded-xl focus:ring-primary focus:border-primary placeholder:text-slate-400 text-sm" placeholder="请输入本次出库的特殊说明..." rows="3"></textarea>
+</section>
+</main>
+<!-- Bottom Action Bar -->
+<div class="fixed bottom-0 left-0 right-0 bg-white/80 dark:bg-background-dark/80 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 p-4">
+<div class="max-w-4xl mx-auto flex gap-4">
+<button class="flex-1 py-3 px-6 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+            保存草稿
+        </button>
+<button class="flex-[2] py-3 px-6 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined">send</span>
+            提交申请
+        </button>
+</div>
+</div>
+</body></html>

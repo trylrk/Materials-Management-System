@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#2563eb",
+                        "background-light": "#f1f5f9",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem",
+                        "lg": "0.75rem",
+                        "xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<title>材料入库</title>
+<style>
+        body {
+            min-height: 100dvh;
+        }
+        .form-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.75rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            appearance: none;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100">
+<header class="sticky top-0 z-10 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+<div class="flex items-center p-4 justify-between max-w-2xl mx-auto">
+<div class="text-slate-600 dark:text-slate-400 flex size-10 items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
+<span class="material-symbols-outlined">arrow_back</span>
+</div>
+<h1 class="text-lg font-bold text-slate-900 dark:text-white flex-1 text-center pr-10">材料入库</h1>
+</div>
+</header>
+<main class="max-w-2xl mx-auto p-4 pb-32">
+<section class="space-y-6">
+<!-- 基本信息 -->
+<div class="space-y-4">
+<div class="flex items-center gap-2">
+<div class="w-1 h-5 bg-primary rounded-full"></div>
+<h3 class="text-[17px] font-bold text-slate-900 dark:text-white">基本信息</h3>
+</div>
+<div class="bg-white dark:bg-slate-900 p-5 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+<label class="flex flex-col">
+<span class="text-[13px] font-medium text-slate-500 dark:text-slate-400 mb-1.5 ml-1">入库单号</span>
+<input class="w-full rounded-lg border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 h-11 px-4 text-sm focus:ring-0 cursor-not-allowed" readonly="" type="text" value="IN20231024001"/>
+</label>
+<label class="flex flex-col">
+<span class="text-[13px] font-medium text-slate-500 dark:text-slate-400 mb-1.5 ml-1">入库时间</span>
+<input class="w-full rounded-lg border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 h-11 px-4 text-sm focus:border-primary focus:ring-1 focus:ring-primary/20" type="date" value="2023-10-24"/>
+</label>
+</div>
+</div>
+<!-- 材料列表 -->
+<div class="space-y-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-1 h-5 bg-primary rounded-full"></div>
+<h3 class="text-[17px] font-bold text-slate-900 dark:text-white">材料列表</h3>
+</div>
+<span class="text-[13px] font-medium text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">已添加 2 项</span>
+</div>
+<div class="space-y-3">
+<!-- 材料卡片 1 -->
+<div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-start justify-between">
+<div class="space-y-2">
+<div class="flex items-center gap-2">
+<div class="text-[15px] font-bold text-slate-900 dark:text-white">工业级交换机 V2.0</div>
+<span class="text-[11px] font-bold bg-blue-100 dark:bg-blue-900/30 text-primary px-1.5 py-0.5 rounded">主材</span>
+</div>
+<div class="text-[12px] text-slate-500 dark:text-slate-400 flex flex-wrap gap-2">
+<span class="bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-100 dark:border-slate-700">16口千兆</span>
+<span class="bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-100 dark:border-slate-700">宽温级</span>
+<span class="bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-100 dark:border-slate-700">黑色金属壳</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="text-[12px] font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">numbers</span>数量：100
+                                </div>
+</div>
+</div>
+<button class="text-slate-300 hover:text-red-500 transition-colors p-2 -mt-1 -mr-1">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+<!-- 材料卡片 2 -->
+<div class="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-start justify-between">
+<div class="space-y-2">
+<div class="flex items-center gap-2">
+<div class="text-[15px] font-bold text-slate-900 dark:text-white">超五类屏蔽网线</div>
+<span class="text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-1.5 py-0.5 rounded">辅材</span>
+</div>
+<div class="text-[12px] text-slate-500 dark:text-slate-400 flex flex-wrap gap-2">
+<span class="bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-100 dark:border-slate-700">305米/卷</span>
+<span class="bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-100 dark:border-slate-700">双屏蔽</span>
+<span class="bg-slate-50 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-100 dark:border-slate-700">无氧铜</span>
+</div>
+<div class="flex items-center gap-2">
+<div class="text-[12px] font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">numbers</span>数量：50
+                                </div>
+</div>
+</div>
+<button class="text-slate-300 hover:text-red-500 transition-colors p-2 -mt-1 -mr-1">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+<button class="w-full py-4 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl flex items-center justify-center gap-2 text-slate-500 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800/50 hover:border-primary/50 transition-all group">
+<span class="material-symbols-outlined text-primary group-hover:scale-110 transition-transform">add_circle</span>
+<span class="text-sm font-semibold">添加材料</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<div class="fixed bottom-0 left-0 right-0 p-4 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 safe-area-inset-bottom">
+<div class="max-w-2xl mx-auto">
+<button class="w-full bg-primary hover:bg-blue-700 text-white font-bold py-3.5 rounded-lg shadow-lg shadow-primary/20 transition-all flex items-center justify-center gap-2 active:scale-[0.98]">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+<span class="text-base">确认入库</span>
+</button>
+</div>
+</div>
+</body></html>

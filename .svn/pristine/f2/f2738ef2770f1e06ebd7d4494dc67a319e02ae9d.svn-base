@@ -1,0 +1,599 @@
+<template>
+  <view class="page-container">
+    <view class="nav-header">
+      <view class="status-bar"></view>
+      <view class="nav-bar">
+        <view class="nav-arrow" hover-class="nav-arrow-hover" @click="handleBack">
+          <svg class="nav-arrow-icon" viewBox="0 0 24 24" fill="none">
+            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+          </svg>
+        </view>
+        <text class="nav-title">出库详情</text>
+        <view class="nav-placeholder"></view>
+      </view>
+      <view class="header-wave">
+        <view class="wave-fill"></view>
+      </view>
+    </view>
+
+    <scroll-view scroll-y class="detail-scroll">
+      <view class="detail-content">
+        <!-- Status Header -->
+        <view
+          class="status-banner"
+          :class="details.bizStatus === 0 ? 'bg-draft' : (details.bizStatus === 1 ? 'bg-confirmed' : (details.bizStatus === 2 ? 'bg-cancelled' : ''))"
+        >
+          <view class="status-main">
+            <text class="status-label">{{ getStatusLabel(details.bizStatus) }}</text>
+            <text class="status-desc">{{ getStatusDesc(details.bizStatus) }}</text>
+          </view>
+        </view>
+
+        <!-- Basic Info Card -->
+        <view class="detail-section">
+          <view class="section-title">基本信息</view>
+          <view class="info-card">
+            <view class="info-row">
+              <text class="info-label">出库单号</text>
+              <text class="info-value copyable">{{ details.outNo }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-label">出库日期</text>
+              <text class="info-value">{{ formatDate(details.outDate) }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-label">出库方式</text>
+              <text class="info-value">{{ details.outMode === 1 ? '单独出库' : '按产品领料' }}</text>
+            </view>
+            <view class="info-row" v-if="details.projectName">
+              <text class="info-label">项目名称</text>
+              <text class="info-value">{{ details.projectName }}</text>
+            </view>
+            <view class="info-row" v-if="details.productName">
+              <text class="info-label">关联产品</text>
+              <text class="info-value">{{ details.productName }} ({{ details.productQty || 0 }} {{ details.productUnitName || '' }})</text>
+            </view>
+            <view class="info-row vertical">
+              <text class="info-label">备注</text>
+              <text class="info-value remark-text">{{ details.remark || '无备注' }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- Material Items Card -->
+        <view class="detail-section">
+          <view class="section-title">材料明细 ({{ details.items ? details.items.length : 0 }})</view>
+          <view class="item-list">
+            <view v-for="(item, index) in details.items" :key="index" class="material-item">
+              <view class="item-index">{{ index + 1 }}</view>
+              <view class="item-body">
+                <view class="item-main">
+                  <text class="item-name">{{ item.materialName }}</text>
+                  <view class="qty-badge">
+                    <text class="qty-num">{{ item.outQty }}</text>
+                    <text class="qty-unit">{{ item.materialUnitName }}</text>
+                  </view>
+                </view>
+                <text class="item-specs">{{ getSpecText(item) }}</text>
+                <text v-if="item.remark" class="item-remark">备注: {{ item.remark }}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- Operation History -->
+        <view class="detail-section">
+          <view class="section-title">流转信息</view>
+          <view class="info-card">
+            <view class="info-row">
+              <text class="info-label">创建人员</text>
+              <text class="info-value">{{ details.creatorName || '-' }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-label">创建时间</text>
+              <text class="info-value">{{ formatFullDate(details.createTime) }}</text>
+            </view>
+            <view class="info-row" v-if="details.bizStatus === 1">
+              <text class="info-label">确认人员</text>
+              <text class="info-value">{{ details.updaterName || '-' }}</text>
+            </view>
+            <view class="info-row" v-if="details.bizStatus === 1">
+              <text class="info-label">确认时间</text>
+              <text class="info-value">{{ formatFullDate(details.confirmTime) }}</text>
+            </view>
+            <view class="info-row" v-if="details.bizStatus === 2">
+              <text class="info-label">作废说明</text>
+              <text class="info-value danger-text">{{ details.cancelReason || '系统作废/手动废弃' }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- Bottom Actions -->
+    <view class="bottom-bar" v-if="canAction">
+      <view class="action-group">
+        <!-- Draft Actions -->
+        <template v-if="details.bizStatus === 0">
+          <view v-if="hasPerm(PERM.WMS_MATERIAL_OUT_DELETE)" class="btn btn-outline danger" @click="handleDelete">删除</view>
+          <view v-if="hasPerm(PERM.WMS_MATERIAL_OUT_UPDATE)" class="btn btn-outline" @click="handleEdit">编辑</view>
+          <view v-if="hasPerm(PERM.WMS_MATERIAL_OUT_CONFIRM)" class="btn btn-solid primary" @click="handleConfirm">确认出库</view>
+        </template>
+        <!-- Confirmed Actions -->
+        <template v-if="details.bizStatus === 1">
+          <view v-if="hasPerm(PERM.WMS_MATERIAL_OUT_CANCEL)" class="btn btn-solid danger" @click="handleCancel">作废单据</view>
+        </template>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script>
+import { getMaterialOut, deleteMaterialOut, confirmMaterialOut, cancelMaterialOut } from '@/api/wms/materialOut'
+import { hasPerm } from '@/utils/permission'
+import PERM from '@/utils/perm'
+import { parseTime } from '@/utils/ruoyi'
+
+export default {
+  data() {
+    return {
+      id: null,
+      details: {},
+      loading: false,
+      PERM: PERM
+    }
+  },
+  computed: {
+    canAction() {
+      if (!this.details.id) return false
+      return this.details.bizStatus !== 2 // 非作废都能操作
+    }
+  },
+  onLoad(options) {
+    if (options.id) {
+      this.id = options.id
+      this.fetchDetail()
+    }
+  },
+  methods: {
+    hasPerm,
+    handleBack() {
+      uni.navigateBack()
+    },
+    async fetchDetail() {
+      this.loading = true
+      try {
+        const res = await getMaterialOut(this.id)
+        this.details = res.data || res
+      } catch (e) {
+        uni.showToast({ title: '加载失败', icon: 'none' })
+      } finally {
+        this.loading = false
+      }
+    },
+    handleEdit() {
+      uni.navigateTo({ url: `./form?id=${this.id}` })
+    },
+    handleDelete() {
+      uni.showModal({
+        title: '提示',
+        content: '确定要删除该出库单吗？',
+        success: async (res) => {
+          if (res.confirm) {
+            try {
+              await deleteMaterialOut(this.id)
+              uni.showToast({ title: '删除成功', icon: 'success' })
+              uni.setStorageSync('refreshMaterialOutList', true)
+              setTimeout(() => uni.navigateBack(), 1000)
+            } catch (e) {}
+          }
+        }
+      })
+    },
+    handleConfirm() {
+      uni.showModal({
+        title: '确认出库',
+        content: '确认后将正式扣减库存，是否继续？',
+        success: async (res) => {
+          if (res.confirm) {
+            try {
+              await confirmMaterialOut(this.id)
+              uni.showToast({ title: '出库成功', icon: 'success' })
+              this.fetchDetail()
+              uni.setStorageSync('refreshMaterialOutList', true)
+            } catch (e) {}
+          }
+        }
+      })
+    },
+    handleCancel() {
+      uni.showModal({
+        title: '作废提示',
+        content: '作废后库存将原路冲回，确定继续吗？',
+        success: async (res) => {
+          if (res.confirm) {
+            try {
+              await cancelMaterialOut(this.id)
+              uni.showToast({ title: '已作废', icon: 'success' })
+              this.fetchDetail()
+              uni.setStorageSync('refreshMaterialOutList', true)
+            } catch (e) {}
+          }
+        }
+      })
+    },
+    getStatusLabel(status) {
+      const map = { 0: '草稿状态', 1: '出库已完成', 2: '单据已作废' }
+      return map[status] || '未知状态'
+    },
+    getStatusDesc(status) {
+      const map = { 0: '当前单据尚未确认，不影响库存', 1: '库存已扣减，单据正式生效', 2: '单据无效，库存已归还' }
+      return map[status] || ''
+    },
+    getStatusClass(status) {
+      const map = { 0: 'bg-draft', 1: 'bg-confirmed', 2: 'bg-cancelled' }
+      return map[status] || ''
+    },
+    getSpecText(item) {
+      const specs = [item.materialSpec1, item.materialSpec2, item.materialSpec3].filter(Boolean)
+      return specs.length > 0 ? specs.join(' / ') : '无规格'
+    },
+    formatDate(date) {
+      return parseTime(date, '{y}-{m}-{d}')
+    },
+    formatFullDate(date) {
+      return parseTime(date, '{y}-{m}-{d} {h}:{i}')
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: #f8fafc;
+}
+
+.detail-scroll {
+  flex: 1;
+  height: 0;
+}
+
+.detail-content {
+  padding: 0 0 40rpx;
+}
+
+/* Status Banner */
+.status-banner {
+  padding: 60rpx 48rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #fff;
+  
+  &.bg-draft { background: linear-gradient(135deg, #64748b, #475569); }
+  &.bg-confirmed { background: linear-gradient(135deg, #2563eb, #1e40af); }
+  &.bg-cancelled { background: linear-gradient(135deg, #f43f5e, #be123c); }
+}
+
+.status-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.status-label {
+  font-size: 40rpx;
+  font-weight: 800;
+}
+
+.status-desc {
+  font-size: 24rpx;
+  opacity: 0.8;
+}
+
+/* Section Common */
+.detail-section {
+  padding: 40rpx 32rpx 0;
+}
+
+.section-title {
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #94a3b8;
+  margin-bottom: 20rpx;
+  margin-left: 12rpx;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.info-card {
+  background-color: #ffffff;
+  border-radius: 32rpx;
+  padding: 12rpx 32rpx;
+  border: 1rpx solid #e2e8f0;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 28rpx 0;
+  border-bottom: 1rpx solid #f8fafc;
+  
+  &:last-child { border-bottom: none; }
+  
+  &.vertical {
+    flex-direction: column;
+    gap: 12rpx;
+  }
+}
+
+.info-label {
+  font-size: 28rpx;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.info-value {
+  font-size: 28rpx;
+  color: #1e293b;
+  font-weight: 700;
+  text-align: right;
+  
+  &.remark-text {
+    text-align: left;
+    font-weight: 500;
+    line-height: 1.6;
+    color: #475569;
+  }
+}
+
+/* Material Items */
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.material-item {
+  background-color: #ffffff;
+  border-radius: 32rpx;
+  padding: 28rpx;
+  display: flex;
+  gap: 24rpx;
+  border: 1rpx solid #e2e8f0;
+}
+
+.item-index {
+  width: 44rpx;
+  height: 44rpx;
+  background-color: #f1f5f9;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.item-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.item-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.item-name {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.qty-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 4rpx;
+  color: #2563eb;
+}
+
+.qty-num {
+  font-size: 34rpx;
+  font-weight: 800;
+}
+
+.qty-unit {
+  font-size: 22rpx;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.item-specs {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+
+.item-remark {
+  font-size: 22rpx;
+  color: #94a3b8;
+  margin-top: 8rpx;
+}
+
+/* Bottom Bar */
+.bottom-bar {
+  padding: 30rpx 32rpx calc(30rpx + var(--safe-area-inset-bottom));
+  background-color: #ffffff;
+  border-top: 1rpx solid #e2e8f0;
+}
+
+.action-group {
+  display: flex;
+  gap: 24rpx;
+}
+
+.btn {
+  height: 100rpx;
+  border-radius: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  font-weight: 800;
+  flex: 1;
+  
+  &.btn-outline {
+    border: 3rpx solid #e2e8f0;
+    color: #64748b;
+    
+    &.danger { color: #f43f5e; border-color: #fee2e2; }
+  }
+  
+  &.btn-solid {
+    &.primary {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 8rpx 20rpx rgba(37, 99, 235, 0.25);
+    }
+    
+    &.danger {
+      background-color: #f43f5e;
+      color: #ffffff;
+      box-shadow: 0 8rpx 20rpx rgba(244, 63, 94, 0.25);
+    }
+  }
+}
+/* tool/list style reference overrides */
+.page-container {
+  background: #f1f5f9;
+}
+
+.detail-content {
+  padding: 24rpx 28rpx 180rpx;
+}
+
+.status-banner {
+  margin: 0 0 28rpx;
+  border-radius: 28rpx;
+  box-shadow: 0 12rpx 30rpx rgba(15, 23, 42, 0.08);
+}
+
+.detail-section,
+.info-card,
+.material-item {
+  background: #ffffff;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 24rpx;
+  box-shadow: 0 12rpx 30rpx rgba(15, 23, 42, 0.06);
+}
+
+.item-body,
+.info-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+
+.qty-badge {
+  border-radius: 999rpx;
+  box-shadow: inset 0 0 0 1rpx rgba(37, 99, 235, 0.08);
+}
+
+.bottom-bar {
+  background: rgba(255, 255, 255, 0.96);
+  border-top: none;
+  box-shadow: 0 -12rpx 32rpx rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.btn {
+  border-radius: 999rpx;
+}
+
+.btn-outline {
+  background: #ffffff;
+  box-shadow: 0 6rpx 18rpx rgba(15, 23, 42, 0.05);
+}
+
+.btn-solid.primary {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  box-shadow: 0 12rpx 28rpx rgba(37, 99, 235, 0.26);
+}
+
+.btn-solid.danger {
+  box-shadow: 0 12rpx 28rpx rgba(239, 68, 68, 0.22);
+}
+
+.nav-header {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex-shrink: 0;
+}
+
+.status-bar {
+  height: var(--status-bar-height);
+  width: 100%;
+}
+
+.nav-bar {
+  padding: 28rpx 36rpx 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-arrow {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.nav-arrow-hover {
+  opacity: 0.75;
+}
+
+.nav-arrow-icon {
+  width: 36rpx;
+  height: 36rpx;
+  stroke: #ffffff;
+}
+
+.nav-title {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.nav-placeholder {
+  width: 72rpx;
+  height: 72rpx;
+}
+
+.header-wave {
+  height: 24rpx;
+  position: relative;
+  overflow: hidden;
+}
+
+.wave-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48rpx;
+  background-color: #f1f5f9;
+  border-radius: 50% 50% 0 0;
+}
+</style>

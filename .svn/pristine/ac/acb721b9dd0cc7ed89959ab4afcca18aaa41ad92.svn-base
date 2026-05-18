@@ -1,0 +1,29 @@
+package cn.iocoder.yudao.module.wms.dal.mysql.productin;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.wms.controller.admin.productin.vo.WmsProductInPageReqVO;
+import cn.iocoder.yudao.module.wms.dal.dataobject.productin.WmsProductInDO;
+import org.apache.ibatis.annotations.Mapper;
+
+@Mapper
+public interface WmsProductInMapper extends BaseMapperX<WmsProductInDO> {
+
+    default PageResult<WmsProductInDO> selectPage(WmsProductInPageReqVO pageReqVO) {
+        LambdaQueryWrapperX<WmsProductInDO> queryWrapper = new LambdaQueryWrapperX<WmsProductInDO>()
+                .likeIfPresent(WmsProductInDO::getInNo, pageReqVO.getInNo())
+                .eqIfPresent(WmsProductInDO::getInType, pageReqVO.getInType())
+                .eqIfPresent(WmsProductInDO::getStatus, pageReqVO.getStatus())
+                .eqIfPresent(WmsProductInDO::getProjectId, pageReqVO.getProjectId())
+                .betweenIfPresent(WmsProductInDO::getInTime, pageReqVO.getInTime())
+                .orderByDesc(WmsProductInDO::getId);
+
+        return selectPage(pageReqVO, queryWrapper);
+    }
+
+    default WmsProductInDO selectByInNo(String inNo) {
+        return selectOne(WmsProductInDO::getInNo, inNo);
+    }
+
+}

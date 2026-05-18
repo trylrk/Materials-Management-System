@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>我的项目</title>
+<!-- Tailwind CSS v3 CDN with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#135bec',
+            surface: '#f8fafc',
+          },
+          borderRadius: {
+            'custom': '8px', // Based on ROUND_EIGHT
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-layout">
+    /* Hide scrollbar for clean mobile look */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+    }
+    /* Fixed bottom safe area for mobile devices */
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-900">
+<!-- BEGIN: MainContainer -->
+<div class="min-h-screen flex flex-col max-w-md mx-auto bg-surface">
+<!-- BEGIN: HeaderSection -->
+<header class="bg-white px-4 pt-12 pb-4 shadow-sm sticky top-0 z-50">
+<div class="flex items-center justify-between mb-4">
+<h1 class="text-xl font-bold text-slate-800">我的项目</h1>
+</div>
+<!-- BEGIN: SearchBar -->
+<div class="relative" data-purpose="search-container">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<input class="block w-full pl-10 pr-3 py-2 border-none bg-slate-100 rounded-custom text-sm focus:ring-2 focus:ring-primary focus:bg-white transition-all" placeholder="搜索项目名称 or ID..." type="search"/>
+</div>
+<!-- END: SearchBar -->
+</header>
+<!-- END: HeaderSection -->
+<!-- BEGIN: ProjectList -->
+<main class="flex-1 p-4 space-y-4 overflow-y-auto">
+<!-- Project Item 1 -->
+<article class="bg-white rounded-custom p-4 shadow-sm border border-slate-100" data-purpose="project-card">
+<div class="flex justify-between items-start mb-3">
+<div class="flex-1">
+<h2 class="text-base font-semibold text-slate-800 leading-tight">智慧城市云平台升级工程</h2>
+<p class="text-xs text-slate-500 mt-1">编号: PROJ-2023-0891</p>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+            进行中
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-y-2 mb-4 border-t border-slate-50 pt-3">
+<div>
+<p class="text-xs text-slate-400">负责人</p>
+<p class="text-sm font-medium text-slate-700">陈经理</p>
+</div>
+<div>
+<p class="text-xs text-slate-400">联系电话</p>
+<p class="text-sm font-medium text-slate-700">138 0013 8000</p>
+</div>
+</div>
+<div class="flex justify-end gap-3 border-t border-slate-50 pt-3">
+<button class="flex items-center text-xs font-medium text-primary bg-blue-50 px-3 py-1.5 rounded-custom hover:bg-blue-100 transition-colors" data-purpose="outbound-action">
+<svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+          出库申请
+        </button>
+</div>
+</article>
+<!-- Project Item 2 -->
+<article class="bg-white rounded-custom p-4 shadow-sm border border-slate-100" data-purpose="project-card">
+<div class="flex justify-between items-start mb-3">
+<div class="flex-1">
+<h2 class="text-base font-semibold text-slate-800 leading-tight">数字化供应链重构项目</h2>
+<p class="text-xs text-slate-500 mt-1">编号: PROJ-2023-0942</p>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">
+            已结束
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-y-2 mb-4 border-t border-slate-50 pt-3">
+<div>
+<p class="text-xs text-slate-400">负责人</p>
+<p class="text-sm font-medium text-slate-700">李主管</p>
+</div>
+<div>
+<p class="text-xs text-slate-400">联系电话</p>
+<p class="text-sm font-medium text-slate-700">139 1234 5678</p>
+</div>
+</div>
+<div class="flex justify-end gap-3 border-t border-slate-50 pt-3">
+<button class="flex items-center text-xs font-medium text-primary bg-blue-50 px-3 py-1.5 rounded-custom hover:bg-blue-100 transition-colors" data-purpose="outbound-action">
+<svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+          出库申请
+        </button>
+</div>
+</article>
+<!-- Project Item 3 -->
+<article class="bg-white rounded-custom p-4 shadow-sm border border-slate-100" data-purpose="project-card">
+<div class="flex justify-between items-start mb-3">
+<div class="flex-1">
+<h2 class="text-base font-semibold text-slate-800 leading-tight">安全审计管理系统开发</h2>
+<p class="text-xs text-slate-500 mt-1">编号: PROJ-2023-1105</p>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+            进行中
+          </span>
+</div>
+<div class="grid grid-cols-2 gap-y-2 mb-4 border-t border-slate-50 pt-3">
+<div>
+<p class="text-xs text-slate-400">负责人</p>
+<p class="text-sm font-medium text-slate-700">张总工</p>
+</div>
+<div>
+<p class="text-xs text-slate-400">联系电话</p>
+<p class="text-sm font-medium text-slate-700">186 6688 9900</p>
+</div>
+</div>
+<div class="flex justify-end gap-3 border-t border-slate-50 pt-3">
+<button class="flex items-center text-xs font-medium text-primary bg-blue-50 px-3 py-1.5 rounded-custom hover:bg-blue-100 transition-colors" data-purpose="outbound-action">
+<svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+          出库申请
+        </button>
+</div>
+</article>
+</main>
+<!-- END: ProjectList -->
+<!-- BEGIN: BottomSpacer -->
+<div class="safe-bottom bg-surface h-4"></div>
+<!-- END: BottomSpacer -->
+</div>
+<!-- END: MainContainer -->
+<script data-purpose="event-handlers">
+    // Mock interactivity for the demo
+    document.querySelectorAll('[data-purpose="edit-action"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const projectName = btn.closest('article').querySelector('h2').innerText;
+        console.log(`Editing project: ${projectName}`);
+      });
+    });
+
+    document.querySelectorAll('[data-purpose="outbound-action"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const projectName = btn.closest('article').querySelector('h2').innerText;
+        console.log(`Requesting outbound for project: ${projectName}`);
+        alert(`已提交项目 "${projectName}" 的出库申请`);
+      });
+    });
+  </script>
+</body></html>

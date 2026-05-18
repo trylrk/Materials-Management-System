@@ -1,0 +1,213 @@
+<template>
+  <view class="container">
+    <view class="header">
+      <uni-icons type="left" size="20" color="#64748b" @click="goBack" />
+      <text class="title">{{ isEdit ? '编辑工具' : '新增工具' }}</text>
+    </view>
+
+    <scroll-view class="content" scroll-y>
+      <view class="form-card">
+        <view class="form-item">
+          <text class="label">工具名称</text>
+          <input class="input" :class="{ 'input-disabled': isEdit }" v-model="formData.toolName" placeholder="请输入工具名称" :disabled="isEdit" />
+        </view>
+
+        <view class="form-item">
+          <text class="label">工具单位</text>
+          <picker :value="unitIndex" :range="unitOptions" range-key="name" @change="onUnitChange" :disabled="isEdit">
+            <view class="picker-value" :class="{ 'picker-disabled': isEdit }">
+              <text>{{ selectedUnitName || '请选择单位' }}</text>
+              <uni-icons type="right" size="14" color="#94a3b8" />
+            </view>
+          </picker>
+        </view>
+
+        <view class="form-item">
+          <text class="label">规格1</text>
+          <input class="input" :class="{ 'input-disabled': isEdit }" v-model="formData.spec1" placeholder="请输入规格1" :disabled="isEdit" />
+        </view>
+
+        <view class="form-item">
+          <text class="label">规格2</text>
+          <input class="input" :class="{ 'input-disabled': isEdit }" v-model="formData.spec2" placeholder="请输入规格2" :disabled="isEdit" />
+        </view>
+
+        <view class="form-item">
+          <text class="label">规格3</text>
+          <input class="input" :class="{ 'input-disabled': isEdit }" v-model="formData.spec3" placeholder="请输入规格3" :disabled="isEdit" />
+        </view>
+
+        <view class="form-item">
+          <text class="label">总数</text>
+          <input class="input" type="number" v-model="formData.stockNum" placeholder="请输入总数" />
+        </view>
+
+        <view class="form-item" v-if="!isEdit">
+          <text class="label">备注</text>
+          <input class="input" v-model="formData.remark" placeholder="选填：备注信息" />
+        </view>
+      </view>
+
+      <view class="tips-card" v-if="!isEdit">
+        <view class="tips-icon"><uni-icons type="info" size="20" color="#1e40af" /></view>
+        <text class="tips-text">请核对工具信息，提交后即可创建。</text>
+      </view>
+      <view class="tips-card" v-else>
+        <view class="tips-icon"><uni-icons type="info" size="20" color="#1e40af" /></view>
+        <text class="tips-text">编辑模式下只能修改总数。</text>
+      </view>
+    </scroll-view>
+
+    <view class="footer">
+      <view class="submit-btn" @click="handleSubmit">
+        <uni-icons type="checkmarkempty" size="18" color="#fff" />
+        <text>确定</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script>
+import { createTools, updateTools, getTools } from '@/api/wms/tools.js'
+import { getUnitSimpleList } from '@/api/wms/unit.js'
+
+export default {
+  data() {
+    return {
+      isEdit: false,
+      toolId: null,
+      formData: {
+        toolName: '',
+        unitId: null,
+        spec1: '',
+        spec2: '',
+        spec3: '',
+        stockNum: '',
+        remark: ''
+      },
+      borrowedNum: 0,
+      unitOptions: [],
+      unitIndex: 0,
+      selectedUnitName: ''
+    }
+  },
+  async onLoad(options) {
+    if (options && options.id) {
+      this.isEdit = true
+      this.toolId = Number(options.id)
+    }
+    await this.loadUnitOptions()
+    if (this.isEdit) {
+      await this.loadToolDetail()
+    }
+  },
+  methods: {
+    goBack() {
+      uni.navigateBack()
+    },
+    async loadUnitOptions() {
+      try {
+        const res = await getUnitSimpleList()
+        this.unitOptions = res.data || []
+      } catch (e) {
+        console.error('加载单位列表失败', e)
+      }
+    },
+    async loadToolDetail() {
+      try {
+        const res = await getTools(this.toolId)
+        const data = res.data || res || {}
+        this.formData.toolName = data.toolName || ''
+        this.formData.unitId = data.unitId || null
+        this.formData.spec1 = data.spec1 || ''
+        this.formData.spec2 = data.spec2 || ''
+        this.formData.spec3 = data.spec3 || ''
+        this.borrowedNum = Number(data.borrowedNum || 0)
+        this.formData.stockNum = this.borrowedNum + Number(data.stockNum || 0)
+        this.formData.remark = data.remark || ''
+        if (data.unitId) {
+          const idx = this.unitOptions.findIndex(u => u.id === data.unitId)
+          if (idx !== -1) {
+            this.unitIndex = idx
+            this.selectedUnitName = this.unitOptions[idx].name
+          }
+        }
+      } catch (e) {
+        console.error('加载工具详情失败', e)
+        uni.showToast({ title: '加载失败', icon: 'none' })
+      }
+    },
+    onUnitChange(e) {
+      const idx = Number(e.detail.value)
+      this.unitIndex = idx
+      const unit = this.unitOptions[idx]
+      if (unit) {
+        this.formData.unitId = unit.id
+        this.selectedUnitName = unit.name
+      }
+    },
+    async handleSubmit() {
+      if (!this.isEdit) {
+        if (!this.formData.toolName || !this.formData.toolName.trim()) {
+          uni.showToast({ title: '请输入工具名称', icon: 'none' })
+          return
+        }
+        if (!this.formData.unitId) {
+          uni.showToast({ title: '请选择工具单位', icon: 'none' })
+          return
+        }
+        if (!this.formData.stockNum || Number(this.formData.stockNum) < 0) {
+          uni.showToast({ title: '请输入有效的总数', icon: 'none' })
+          return
+        }
+        try {
+          await createTools(this.formData)
+          uni.showToast({ title: '创建成功', icon: 'success' })
+          setTimeout(() => uni.navigateBack(), 900)
+        } catch (error) {
+          console.error('创建失败:', error)
+          uni.showToast({ title: '创建失败', icon: 'none' })
+        }
+      } else {
+        if (!this.formData.stockNum || Number(this.formData.stockNum) < 0) {
+          uni.showToast({ title: '请输入有效的总数', icon: 'none' })
+          return
+        }
+        try {
+          await updateTools({
+            id: this.toolId,
+            stockNum: Number(this.formData.stockNum) - this.borrowedNum
+          })
+          uni.showToast({ title: '修改成功', icon: 'success' })
+          setTimeout(() => uni.navigateBack(), 900)
+        } catch (error) {
+          console.error('修改失败:', error)
+          uni.showToast({ title: '修改失败', icon: 'none' })
+        }
+      }
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.container { min-height: 100vh; background: #f8fafc; display: flex; flex-direction: column; }
+.header { height: 92rpx; background: #fff; border-bottom: 1rpx solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 20rpx; }
+.back, .right-space { width: 56rpx; display: flex; align-items: center; }
+.title { font-size: 32rpx; font-weight: 700; color: #0f172a; }
+.content { flex: 1; padding: 20rpx 24rpx; box-sizing: border-box; }
+.form-card { background: #fff; border: 1rpx solid #e2e8f0; border-radius: 20rpx; padding: 20rpx; margin-bottom: 20rpx; }
+.form-item { margin-bottom: 24rpx; }
+.form-item:last-child { margin-bottom: 0; }
+.label { font-size: 26rpx; color: #1e40af; font-weight: 600; display: block; margin-bottom: 10rpx; }
+.input { height: 72rpx; background: #f8fafc; border: 1rpx solid #e2e8f0; border-radius: 12rpx; padding: 0 20rpx; font-size: 28rpx; }
+.input-disabled { background: #f1f5f9 !important; color: #94a3b8 !important; opacity: .7; }
+.picker-value { height: 72rpx; background: #f8fafc; border: 1rpx solid #e2e8f0; border-radius: 12rpx; padding: 0 20rpx; display: flex; align-items: center; justify-content: space-between; font-size: 28rpx; }
+.picker-disabled { background: #f1f5f9 !important; color: #94a3b8 !important; opacity: .7; }
+.tips-card { background: #eff6ff; border: 1rpx solid #bfdbfe; border-radius: 16rpx; padding: 20rpx; display: flex; align-items: flex-start; gap: 12rpx; }
+.tips-icon { flex-shrink: 0; margin-top: 4rpx; }
+.tips-text { font-size: 24rpx; color: #1e40af; line-height: 1.5; }
+.footer { height: 120rpx; background: #fff; border-top: 1rpx solid #e2e8f0; display: flex; align-items: center; justify-content: center; padding: 0 24rpx; }
+.submit-btn { width: 100%; height: 88rpx; background: linear-gradient(135deg, #1e40af, #3b82f6); border-radius: 44rpx; display: flex; align-items: center; justify-content: center; gap: 8rpx; }
+.submit-btn text { color: #fff; font-size: 32rpx; font-weight: 600; }
+</style>

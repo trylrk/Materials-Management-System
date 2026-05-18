@@ -1,0 +1,898 @@
+# 华鼎物资管理（管理端）功能说明（细化）
+
+物资包含：产品、材料（主材/辅材）、工具。管理端以“基础资料 + 库存业务单据 + 审核流程”为核心，所有“修改/删除”类操作需要记录详细日志。
+
+## 0. 通用规则
+
+### 0.1 数据与状态约定
+
+- 业务表命名：`zn_` 前缀，下划线命名（本文为建议命名，可按实际模块名调整）
+- 通用字段：`creator/create_time/updater/update_time/deleted/status/remark/tenant_id`
+- 软删除：`deleted=1`，列表默认只看 `deleted=0`
+- 启用状态：`status=1` 启用，`status=0` 禁用
+- 项目状态：进行中 / 已结束
+- 单据状态（除“项目出库”外）：草稿 / 已确认 / 已作废
+  - 草稿：可编辑、可删除、不影响库存
+  - 已确认：不可编辑（仅允许作废/冲销）、会影响库存
+  - 已作废：不可编辑、不再影响库存
+
+### 0.5 前端与小程序目录规则
+
+- 管理端前端工程固定为：`trunk/yudao-ui/yudao-ui-admin-vue3`
+- 小程序端工程固定为：`trunk/yudao-ui/yudao-ui-admin-uniapp`
+- 双端功能采用“同名业务域、独立实现”：
+  - 管理端负责后台管理流程、审核、报表与复杂表单
+  - 小程序端负责现场操作、轻量录入、移动审批与扫码场景
+- 双端必须使用单独目录，不得跨目录放置页面代码
+- 接口层可保持统一资源命名（如 `/wms/**`），但前端 API 封装文件分别维护
+
+### 0.2 库存口径与变更原则
+
+- 产品库存按“项目维度”管理，并保留“未分配项目库存”（`project_id=0`）
+- 材料、工具库存不按项目维度管理
+- 任何影响库存的动作（入库/出库/盘点/调拨/借出/归还）必须：
+  - 更新对应“库存汇总/明细”
+  - 写入“库存流水/变更记录”
+- 库存扣减不得为负；若不足，禁止确认并提示
+
+### 0.3 操作日志要求（修改/删除必记）
+
+复用系统操作日志表 `system_operate_log`，所有新增/编辑/删除/确认/作废/审核/撤回等操作均需要写入操作日志。
+
+### 0.4 建议公共表（跨功能复用）
+
+- `zn_wms_stock_record`：库存流水（产品/材料/工具统一记录）
+  - 建议字段：`item_type（product/material/tool）/item_id/project_id/change_qty/biz_type/biz_id/biz_no/before_qty/after_qty/occur_time/remark`
+
+---
+
+## 1. 单位管理（用于产品/材料/工具单位）
+
+### 1.1 涉及表
+
+- `zn_wms_unit`：单位表
+- `system_operate_log`：操作日志
+
+### 1.2 页面1：单位列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 单位名称（模糊）、状态、创建时间 |
+| 显示列 | 单位名称、单位简称、状态、备注、创建人、创建时间、更新人、更新时间 |
+| 页面按钮 | 新增、导出、批量启用、批量禁用、批量删除 |
+| 行按钮 | 编辑、启用/禁用、删除 |
+
+### 1.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:unit:list` | 单位管理 | `wms/unit/index` | 页面(type=2) | 基础设置 | 入口权限 |
+| 按钮 | `wms:unit:query` | 单位查询 | `#` | 按钮(type=3) | 单位管理 | 列表查询 |
+| 按钮 | `wms:unit:create` | 单位新增 | `#` | 按钮(type=3) | 单位管理 | 新增操作 |
+| 按钮 | `wms:unit:update` | 单位修改 | `#` | 按钮(type=3) | 单位管理 | 编辑/启用禁用 |
+| 按钮 | `wms:unit:delete` | 单位删除 | `#` | 按钮(type=3) | 单位管理 | 删除操作 |
+| 按钮 | `wms:unit:export` | 单位导出 | `#` | 按钮(type=3) | 单位管理 | 导出操作 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:unit:list`（type=2，菜单入口）
+- **后端API**：`WmsUnitController` 各方法使用 `@PreAuthorize("@ss.hasPermission('wms:unit:query/create/update/delete/export')")`
+- **管理端前端**：`v-hasPermi="['wms:unit:list']"` 控制页面入口；各按钮使用 `wms:unit:create/update/delete/export`
+- **小程序端**：`PERM.WMS_UNIT_LIST = 'wms:unit:list'`（来自 `utils/perm.js`）
+
+> ⚠️ **待修复**：当前 `最新脚本.sql` 中菜单入口使用 `wms:unit:list`，但后端 `WmsUnitController` 所有接口使用 `wms:unit:query`。需统一，建议菜单入口改为 `wms:unit:query` 与后端保持一致，或后端改用 `wms:unit:list`。
+
+### 1.4 操作逻辑
+
+- 新增
+  - 校验：单位名称必填；单位名称在租户内唯一
+  - 结果：保存 `zn_wms_unit`，写 `system_operate_log（CREATE）`
+- 编辑
+  - 校验：单位存在且未删除；名称唯一性；若被引用仍允许改"备注/简称/状态"，名称是否允许修改按业务决定（建议允许但要唯一）
+  - 结果：更新单位，写 `system_operate_log（UPDATE，before/after）`
+- 删除
+  - 校验：若单位被产品/材料/工具引用，禁止删除（或仅允许禁用）
+  - 结果：软删除，写 `system_operate_log（DELETE，before）`
+- 启用/禁用
+  - 结果：仅更新 `status`，写 `system_operate_log（STATUS）`
+
+---
+
+## 2. 项目管理
+
+### 2.1 涉及表
+
+- `zn_wms_project`：项目表
+- `system_operate_log`：操作日志
+
+### 2.2 页面1：项目列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 项目名称（模糊）、项目编号、项目负责人、项目状态、开始时间范围、结束时间范围 |
+| 显示列 | 项目名称、项目编号、负责人、联系电话、状态（进行中/已结束）、开始时间、结束时间、备注、创建时间 |
+| 页面按钮 | 新增、导出、批量结束、批量删除 |
+| 行按钮 | 编辑、结束项目、查看详情、删除 |
+
+### 2.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:project:query` | 项目列表 | `wms/project/index` | 页面(type=2) | 项目管理 | 入口权限 |
+| 按钮 | `wms:project:query` | 项目查询 | `#` | 按钮(type=3) | 项目列表 | 列表查询 |
+| 按钮 | `wms:project:create` | 项目新增 | `#` | 按钮(type=3) | 项目列表 | 新增操作 |
+| 按钮 | `wms:project:update` | 项目修改 | `#` | 按钮(type=3) | 项目列表 | 编辑操作 |
+| 按钮 | `wms:project:delete` | 项目删除 | `#` | 按钮(type=3) | 项目列表 | 删除操作 |
+| 按钮 | `wms:project:export` | 项目导出 | `#` | 按钮(type=3) | 项目列表 | 导出操作 |
+| 按钮 | `wms:project:finish` | 项目结束 | `#` | 按钮(type=3) | 项目列表 | 结束项目 |
+
+**四层权限一致性**：
+- **DB菜单**（`修改记录.sql`）：`wms:project:query`（type=2，菜单入口，line 111）；按钮权限 `wms:project:create/update/delete/export/finish`
+- **后端API**（`WmsProjectController`）：
+  - `getProjectPage` / `getProject` / `getProjectSimpleList` → `@PreAuthorize("@ss.hasPermission('wms:project:query')")`
+  - `createProject` → `@PreAuthorize("@ss.hasPermission('wms:project:create')")`
+  - `updateProject` → `@PreAuthorize("@ss.hasPermission('wms:project:update')")`
+  - `deleteProject` → `@PreAuthorize("@ss.hasPermission('wms:project:delete')")`
+  - `finishProject` → `@PreAuthorize("@ss.hasPermission('wms:project:finish')")`
+  - `exportProject` → `@PreAuthorize("@ss.hasPermission('wms:project:export')")`
+- **管理端前端**：`v-hasPermi="['wms:project:query']"` 控制页面入口；`v-hasPermi="['wms:project:create']"` 等控制按钮
+- **小程序端**：`PERM.WMS_PROJECT_LIST = 'wms:project:list'`（`utils/perm.js`），**与DB菜单不一致**
+
+> ⚠️ **待修复**：小程序端 `PERM.WMS_PROJECT_LIST` 使用 `wms:project:list`，但DB菜单和后端均使用 `wms:project:query`。建议将 `perm.js` 中 `WMS_PROJECT_LIST` 改为 `wms:project:query`。
+
+### 2.4 页面2：项目新增/编辑页
+
+| 字段 | 说明 |
+|---|---|
+| 项目名称 | 必填，租户内唯一 |
+| 项目编号 | 必填，租户内唯一 |
+| 项目负责人 | 必填，通过人员选择器填写 `managerId`（关联系统用户 ID）+ `managerName`（冗余显示昵称） |
+| 联系电话 | 必填，由人员选择器自动带出 |
+| 项目状态 | 默认进行中（`projectStatus=0`）；进行中/已结束（`projectStatus=1`）；结束后不允许新增项目出库（可配置） |
+| 开始/结束时间 | 时间戳（毫秒 Unix）；结束时间 >= 开始时间（若填） |
+| 备注 | 选填 |
+
+**字段锁定规则（编辑时）**：
+- 查看详情模式（`disabled=true`）：全部字段禁用
+- 编辑模式（`update`）且 `projectStatus=1`（已结束）：`name`、`code`、`projectStatus`、`startTime`、`endTime` 锁定禁用，仅允许修改 `managerName`、`managerPhone`、`remark`
+- 新增模式（`create`）：全部字段可编辑
+
+> 菜单权限：项目新增/编辑页与项目列表页共用同一菜单入口 `wms:project:query`，新增操作按钮权限 `wms:project:create`，编辑按钮权限 `wms:project:update`（见 2.3 菜单设计）。
+
+### 2.5 操作逻辑
+
+- 新增
+  - 校验：项目名称唯一；项目编号唯一；项目负责人必填；联系电话必填；开始时间 <= 结束时间（若填）
+  - 结果：新增 `zn_wms_project`，写 `system_operate_log（CREATE）`
+- 编辑
+  - 校验：项目存在且未删除；若已结束（`projectStatus=1`），前端锁定 `name/code/projectStatus/startTime/endTime`，仅允许改 `managerName/managerPhone/remark`
+  - 结果：更新项目，写 `system_operate_log（UPDATE，before/after）`
+- 删除
+  - 校验：若项目下存在产品库存明细或存在单据记录（产品入库/盘点/工具借还/项目出库等），禁止删除（或仅允许结束）
+  - 结果：软删除，写 `system_operate_log（DELETE，before）`
+- 结束项目
+  - 校验：项目存在；若库存不为 0，提示用户先处理库存（或允许结束但禁止再发生出库）
+  - 结果：状态更新为已结束，写 `system_operate_log（FINISH）`
+
+### 2.6 页面3：我的项目列表页（项目负责人视角）
+
+面向项目负责人/参与人的项目视图，仅展示当前用户负责的项目。与管理端"项目管理"（2.2 页面1）的区别：
+
+| 对比项 | 管理端项目管理 (index.vue) | 我的项目 (MyProject.vue) |
+|---|---|---|
+| 数据范围 | 租户全部项目（`getProjectPage`） | 当前用户负责的项目（`getMyProjectPage`） |
+| 页面按钮 | 新增、导出、批量结束、批量删除 | **无** |
+| 行按钮 | 编辑、结束项目、查看详情、删除 | **仅出库申请** |
+| 查询字段 | 项目名/编号/负责人/状态/时间范围 | 项目名/编号/状态 |
+| 显示列 | 名称+编号+负责人+电话+状态+开始+结束+备注+创建时间 | 名称+编号+负责人+电话+状态+开始+结束+备注 |
+| 操作权限 | `wms:project:*` | `wms:product-out:create`（出库申请按钮） |
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 项目名称（模糊）、项目编号（模糊）、项目状态（进行中/已结束） |
+| 显示列 | 项目名称、项目编号、项目负责人、联系电话、项目状态（tag）、开始时间、结束时间、备注 |
+| 页面按钮 | 无 |
+| 行按钮 | **出库申请**（权限 `wms:product-out:create`） |
+
+**出库申请操作**：
+点击"出库申请"按钮 → 路由跳转 `/wms/product-out/form?projectId={id}&projectName={name}&projectCode={code}` → 在产品出库申请表单中预填项目（详细见 12.3 页面2）
+
+> 说明：`getMyProjectPage` 后端按当前登录用户 ID 过滤返回属于该用户（`managerId = 当前用户` 或参与关联）的项目列表，普通用户无项目管理权限，只能查看和发起出库申请。
+
+### 2.7 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:project:my-project:query` | 我的项目 | `wms/project/MyProject` | 页面(type=2) | 项目管理 | 入口权限 |
+| 按钮 | `wms:project:my-project:query` | 我的项目查询 | `#` | 按钮(type=3) | 我的项目 | 列表查询 |
+
+**四层权限一致性**：
+- **DB菜单**（`修改记录.sql`）：`wms:project:my-project:query`（type=2，菜单入口，line 159）
+- **后端API**（`WmsProjectController`）：`getMyProjectPage` → `@PreAuthorize("@ss.hasPermission('wms:project:my-project:query')")`
+- **管理端前端**：`v-hasPermi="['wms:project:my-project:query']"` 控制页面入口
+- **小程序端**：`PERM.WMS_MYPROJECT_LIST = 'wms:project:my-project:query'`（`utils/perm.js`，已修复）
+
+> ⚠️ **已修复**（历史问题）：此前小程序端 `pages/index.vue` 映射"我的项目"到 `PERM.WMS_PROJECT_LIST = 'wms:project:list'`，与DB菜单 `wms:project:my-project:query` 不一致导致模块不显示。已改为 `PERM.WMS_MYPROJECT_LIST` 对应正确权限。后端 `getMyProjectPage` 注解也已从 `wms:project:query` 修正为 `wms:project:my-project:query`。
+
+---
+
+## 3. 产品库管理
+
+### 3.1 涉及表
+
+- `zn_wms_product`：产品主表（基础信息、总库存）
+- `zn_wms_product_sub`  产品子表
+- `zn_wms_product_stock`：产品库存明细（按项目维度 + 未分配）
+- `zn_wms_product_material`：产品-材料 BOM 关系（一个产品需要哪些材料及数量）
+- `system_operate_log`：操作日志
+- `zn_wms_stock_record`：库存流水（涉及调拨/盘点差异/出入库影响时）
+
+### 3.2 页面1：产品列表页
+
+| 项目 | 说明                                |
+|---|-----------------------------------|
+| 查询条件 | 产品名称（模糊）、所属项目（含未分配）、单位、状态、创建时间    |
+| 显示列 | 产品名称、规格1/2/3、单位、总库存、未分配库存、状态、更新时间 |
+| 页面按钮 | 新增、导入（可选）、导出、批量启用/禁用、批量删除         |
+| 行按钮 | 编辑、分配库存到项目、材料维护、查看库存明细、删除         |
+
+### 3.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:product:list` | 产品列表 | `wms/product/index` | 页面(type=2) | 产品库管理 | 入口权限 |
+| 按钮 | `wms:product:query` | 产品查询 | `#` | 按钮(type=3) | 产品列表 | 列表查询 |
+| 按钮 | `wms:product:create` | 产品新增 | `#` | 按钮(type=3) | 产品列表 | 新增操作 |
+| 按钮 | `wms:product:update` | 产品修改 | `#` | 按钮(type=3) | 产品列表 | 编辑操作 |
+| 按钮 | `wms:product:delete` | 产品删除 | `#` | 按钮(type=3) | 产品列表 | 删除操作 |
+| 按钮 | `wms:product:export` | 产品导出 | `#` | 按钮(type=3) | 产品列表 | 导出操作 |
+| 按钮 | `wms:product:transfer` | 分配库存 | `#` | 按钮(type=3) | 产品列表 | 分配库存 |
+| 按钮 | `wms:product:bom` | BOM维护 | `#` | 按钮(type=3) | 产品列表 | BOM维护 |
+
+**四层权限一致性**：
+- **DB菜单**（`修改记录.sql`）：`wms:product:list`（type=2，菜单入口，line 256）；按钮权限 `wms:product:query/create/update/delete/export/transfer/bom`
+- **后端API**（`WmsProductController`）：
+  - `getProductPage` / `getProduct` / `getProductSimpleList` → `@PreAuthorize("@ss.hasPermission('wms:product:query')")`
+  - `createProduct` → `@PreAuthorize("@ss.hasPermission('wms:product:create')")`
+  - `updateProduct` → `@PreAuthorize("@ss.hasPermission('wms:product:update')")`
+  - `deleteProduct` → `@PreAuthorize("@ss.hasPermission('wms:product:delete')")`
+  - `exportProduct` → `@PreAuthorize("@ss.hasPermission('wms:product:export')")`
+  - `transferProductStock` → `@PreAuthorize("@ss.hasPermission('wms:product:transfer')")`
+  - `getProductBomPage` / `updateProductBom` → `@PreAuthorize("@ss.hasPermission('wms:product:bom')")`
+- **管理端前端**：`v-hasPermi="['wms:product:list']"` 控制页面入口；`v-hasPermi="['wms:product:transfer']"` 控制"分配库存"按钮；`v-hasPermi="['wms:product:bom']"` 控制"材料维护"按钮
+- **小程序端**：`PERM.WMS_PRODUCT_LIST = 'wms:product:list'`（`utils/perm.js`）
+
+> ⚠️ **待修复**：DB菜单入口 `wms:product:list` 与后端API权限 `wms:product:query` 不一致。建议将DB菜单入口权限改为 `wms:product:query` 与后端保持一致，或后端改用 `wms:product:list`。
+
+### 3.4 页面2：产品新增/编辑页
+
+| 字段 | 说明 |
+|---|---|
+| 产品名称 | 必填，租户内唯一 |
+| 规格1/2/3 | 选填 |
+| 产品单位 | 必填（引用单位管理） |
+| 产品图片 | 选填 |
+| 备注 | 选填 |
+
+#### 产品明细（按项目库存）
+
+| 列 | 说明 |
+|---|---|
+| 所属项目 | 必填；一个项目仅允许一条明细；`project_id=0` 代表“未分配” |
+| 库存数量 | 必填；必须 >= 0 |
+| 操作 | 新增行、删除行（仅允许库存为 0 的项目行）、调整库存分配 |
+
+说明：产品库存只按项目维度管理；在编辑页调整"产品明细"属于库存分配行为，仅要求"明细库存数量合计"与"产品总库存"一致即可；明细中可只有一条记录。
+
+> 菜单权限：产品新增/编辑页与产品列表页共用同一菜单入口 `wms:product:list`，新增操作按钮权限 `wms:product:create`，编辑按钮权限 `wms:product:update`（见 3.3 菜单设计）。
+
+### 3.5 页面3：库存分配（未分配 -> 指定项目）
+
+| 项目 | 说明 |
+|---|---|
+| 入口 | 产品列表行按钮“分配库存到项目” |
+| 输入 | 目标项目、分配数量 |
+| 展示 | 当前未分配库存、目标项目当前库存 |
+| 按钮 | 确认分配、取消 |
+
+> 菜单权限：入口按钮"分配库存到项目"使用权限 `wms:product:transfer`（见 3.3 菜单设计），`transferProductStock` 后端接口权限同上。
+
+### 3.6 页面4：BOM 维护（产品-材料关系）
+
+| 项目 | 说明                |
+|---|-------------------|
+| 入口 | 产品列表行按钮“材料维护”     |
+| 列表列 | 材料名称、材料单位、单品用量、备注 |
+| 按钮 | 新增材料、编辑用量、删除材料、保存 |
+
+> 菜单权限：入口按钮"材料维护"使用权限 `wms:product:bom`（见 3.3 菜单设计），`getProductBomPage`/`updateProductBom` 后端接口权限同上。
+
+### 3.7 操作逻辑
+
+- 新增产品
+  - 结果：新增 `zn_wms_product`（总库存默认 0），并初始化 `zn_wms_product_stock` 的“未分配项目库存行（project_id=0）”（数量 0），写 `system_operate_log（CREATE）`
+- 编辑产品
+  - 校验：产品存在且未删除
+  - 结果：更新基础信息，写 `system_operate_log（UPDATE，before/after）`
+- 编辑产品明细（按项目库存）
+  - 校验：明细项目不允许重复（一个项目仅一条）；所有数量必须 >= 0；`project_id=0` 表示未分配；调整后“明细数量合计”与“产品总库存”一致
+  - 结果：
+    - 按差量更新 `zn_wms_product_stock`（同一产品下各项目的数量变更）
+    - 写 `zn_wms_stock_record（biz_type=PRODUCT_TRANSFER）`
+    - 写 `system_operate_log（TRANSFER，before/after）`
+- 删除产品
+  - 校验：总库存必须为 0；且不存在已确认的出入库/盘点/项目出库引用（或仅允许禁用）
+  - 结果：软删除，写 `system_operate_log（DELETE，before）`
+- 分配库存到项目（从未分配库存划转）
+  - 校验：分配数量 > 0；未分配库存 >= 分配数量；项目必须为进行中
+  - 结果：
+    - 未分配行库存 `-分配数量`
+    - 目标项目行库存 `+分配数量`
+    - 产品总库存不变
+    - 写 `zn_wms_stock_record（biz_type=PRODUCT_TRANSFER）`，并写 `system_operate_log（TRANSFER，before/after）`
+- BOM 维护
+  - 校验：材料必须存在且启用；单品用量 > 0；同一产品下材料不重复
+  - 结果：保存 `zn_wms_product_material` 明细，写 `system_operate_log（BOM_UPDATE，before/after）`
+
+---
+
+## 4. 产品入库
+
+### 4.1 涉及表
+
+- `zn_wms_product_in`：产品入库单主表
+- `zn_wms_product_in_item`：产品入库单明细
+- `zn_wms_product_stock`：产品库存明细
+- `zn_wms_stock_record`：库存流水
+- `system_operate_log`：操作日志
+
+### 4.2 页面1：产品入库单列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 入库单号、入库日期范围、入库类型（采购/退回/生产）、所属项目（含未分配 project_id=0）、状态 |
+| 显示列 | 入库单号、入库日期、入库类型、所属项目、入库明细（商品名拼接）、状态、创建时间 |
+| 页面按钮 | 新增、导出、批量确认、批量作废 |
+| 行按钮 | 编辑（草稿）、确认、作废、查看详情、删除（草稿） |
+
+### 4.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:productIn:list` | 产品入库列表 | `wms/productIn/index` | 页面(type=2) | 产品入库 | 入口权限 |
+| 按钮 | `wms:productIn:query` | 产品入库查询 | `#` | 按钮(type=3) | 产品入库列表 | 列表查询 |
+| 按钮 | `wms:productIn:create` | 产品入库新增 | `#` | 按钮(type=3) | 产品入库列表 | 新增操作 |
+| 按钮 | `wms:productIn:update` | 产品入库修改 | `#` | 按钮(type=3) | 产品入库列表 | 编辑操作 |
+| 按钮 | `wms:productIn:delete` | 产品入库删除 | `#` | 按钮(type=3) | 产品入库列表 | 删除操作 |
+| 按钮 | `wms:productIn:export` | 产品入库导出 | `#` | 按钮(type=3) | 产品入库列表 | 导出操作 |
+| 按钮 | `wms:productIn:confirm` | 产品入库确认 | `#` | 按钮(type=3) | 产品入库列表 | 确认入库 |
+| 按钮 | `wms:productIn:cancel` | 产品入库作废 | `#` | 按钮(type=3) | 产品入库列表 | 作废入库 |
+
+**四层权限一致性**：
+- **DB菜单**（`修改记录.sql`）：`wms:productIn:list`（type=2，菜单入口，line 326）；按钮权限 `wms:productIn:query/create/update/delete/export/confirm/cancel`
+- **后端API**：`WmsProductInController`（**待实现**），暂无 `@PreAuthorize` 注解
+- **管理端前端**：`v-hasPermi="['wms:productIn:list']"` 控制页面入口
+- **小程序端**：`PERM.WMS_INSTOCK_LIST = 'wms:instock:list'`（`utils/perm.js`）
+
+> ⚠️ **待实现**：`WmsProductInController` 尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解。注意小程序端使用 `instock:list`，需与DB菜单 `productIn:list` 保持一致。
+
+### 4.4 页面2：产品入库单新增/编辑页
+
+| 区域 | 字段 | 说明 |
+|---|---|---|
+| 主信息 | 入库日期、入库类型、所属项目、备注 | 所属项目选择“未分配（project_id=0）”则入到未分配库存 |
+| 明细 | 产品、入库数量、备注 | 可多行；数量必须 > 0 |
+| 按钮 | 保存草稿、保存并确认、取消 | 保存并确认会更新库存 |
+
+> 菜单权限：产品入库新增/编辑页与入库列表页共用同一菜单入口 `wms:productIn:list`，新增操作按钮权限 `wms:productIn:create`，编辑按钮权限 `wms:productIn:update`，确认按钮权限 `wms:productIn:confirm`（见 4.3 菜单设计）。
+
+### 4.5 操作逻辑
+
+- 新增/编辑（草稿）
+  - 结果：仅保存主表与明细，不更新库存；写 `system_operate_log（CREATE/UPDATE）`
+- 确认入库
+  - 校验：单据为草稿；明细不为空；每行数量 > 0；产品存在且未删除；项目（若有）为有效项目
+  - 结果（逐行处理，要求事务一致性）：
+    - 增加对应 `zn_wms_product_stock（project_id）` 数量
+    - 同步更新 `zn_wms_product` 总库存（可由汇总算出或冗余字段直接更新，需保持一致）
+    - 写 `zn_wms_stock_record（biz_type=PRODUCT_IN，biz_id/biz_no）`
+    - 更新单据状态为已确认
+    - 写 `system_operate_log（CONFIRM）`
+- 作废入库
+  - 校验：单据已确认且未作废
+  - 结果：
+    - 逐行回滚库存（扣减对应库存）；若回滚导致库存不足，禁止作废并提示
+    - 写 `zn_wms_stock_record（biz_type=PRODUCT_IN_CANCEL）`
+    - 状态置为已作废
+    - 写 `system_operate_log（CANCEL）`
+
+---
+
+## 5. 产品盘点
+
+### 5.1 涉及表
+
+- `zn_wms_product_check`：产品盘点单主表
+- `zn_wms_product_check_item`：产品盘点单明细（含账面库存、实际库存、差异）
+- `zn_wms_product_stock`：产品库存明细
+- `zn_wms_stock_record`：库存流水（盘盈/盘亏调整）
+- `system_operate_log`：操作日志
+
+### 5.2 页面1：产品盘点列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 盘点单号、盘点日期范围、所属项目、状态 |
+| 显示列 | 盘点单号、盘点日期、所属项目、状态、创建时间 |
+| 页面按钮 | 新增、导出 |
+| 行按钮 | 编辑（草稿）、确认、作废、查看详情、删除（草稿） |
+
+### 5.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:productCheck:list` | 产品盘点列表 | `wms/productCheck/index` | 页面(type=2) | 产品盘点 | 入口权限 |
+| 按钮 | `wms:productCheck:query` | 产品盘点查询 | `#` | 按钮(type=3) | 产品盘点列表 | 列表查询 |
+| 按钮 | `wms:productCheck:create` | 产品盘点新增 | `#` | 按钮(type=3) | 产品盘点列表 | 新增操作 |
+| 按钮 | `wms:productCheck:update` | 产品盘点修改 | `#` | 按钮(type=3) | 产品盘点列表 | 编辑操作 |
+| 按钮 | `wms:productCheck:delete` | 产品盘点删除 | `#` | 按钮(type=3) | 产品盘点列表 | 删除操作 |
+| 按钮 | `wms:productCheck:export` | 产品盘点导出 | `#` | 按钮(type=3) | 产品盘点列表 | 导出操作 |
+| 按钮 | `wms:productCheck:confirm` | 产品盘点确认 | `#` | 按钮(type=3) | 产品盘点列表 | 确认盘点 |
+| 按钮 | `wms:productCheck:cancel` | 产品盘点作废 | `#` | 按钮(type=3) | 产品盘点列表 | 作废盘点 |
+
+**四层权限一致性**：
+- **DB菜单**（`修改记录.sql`）：`wms:productCheck:list`（type=2，菜单入口，line 392）；按钮权限 `wms:productCheck:query/create/update/delete/export/confirm/cancel`
+- **后端API**：`WmsProductCheckController`（**待实现**），暂无 `@PreAuthorize` 注解
+- **管理端前端**：`v-hasPermi="['wms:productCheck:list']"` 控制页面入口
+- **小程序端**：`PERM.WMS_CHECK_LIST = 'wms:check:list'`（`utils/perm.js`）
+
+> ⚠️ **待实现**：`WmsProductCheckController` 尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解。注意小程序端使用 `check:list`，需与DB菜单 `productCheck:list` 保持一致。
+
+### 5.4 页面2：产品盘点新增/编辑页
+
+| 区域 | 字段 | 说明 |
+|---|---|---|
+| 主信息 | 盘点日期、所属项目、备注 | 所属项目选择“未分配（project_id=0）”表示盘点未分配库存 |
+| 明细 | 产品、账面库存（自动带出）、实际库存（手输）、差异（自动计算）、备注 | 实际库存必须 >= 0 |
+| 按钮 | 保存草稿、保存并确认、取消 | |
+
+> 菜单权限：产品盘点新增/编辑页与盘点列表页共用同一菜单入口 `wms:productCheck:list`，新增按钮权限 `wms:productCheck:create`，编辑按钮权限 `wms:productCheck:update`，确认按钮权限 `wms:productCheck:confirm`（见 5.3 菜单设计）。
+
+### 5.5 操作逻辑
+
+- 新增/编辑（草稿）
+  - 账面库存：根据 `zn_wms_product_stock（project_id）` 实时带出（保存时也应再计算一次防止过期）
+  - 结果：保存盘点单，写 `system_operate_log（CREATE/UPDATE）`
+- 确认盘点（以实际库存为准）
+  - 校验：草稿状态；明细不为空；产品有效；实际库存合法
+  - 结果（逐行）：
+    - 读取当前库存 `current_qty`
+    - 计算调整量 `delta = actual_qty - current_qty`
+    - 更新库存为 `actual_qty`
+    - 写 `zn_wms_stock_record（biz_type=PRODUCT_CHECK，change_qty=delta）`
+    - 更新产品总库存（或由汇总得出）
+  - 单据状态置为已确认，写 `system_operate_log（CONFIRM）`
+- 作废盘点
+  - 校验：已确认且未作废
+  - 结果：盘点作废是否允许回滚，需业务决定（建议不允许回滚库存，仅允许作废“标记无效”，并要求重新做一张盘点单）
+  - 写 `system_operate_log（CANCEL）`
+
+---
+
+## 6. 材料库管理
+
+### 6.1 涉及表
+
+- `zn_wms_material`：材料表
+- `zn_wms_material_stock`：材料库存
+- `system_operate_log`：操作日志
+
+### 6.2 页面1：材料列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 材料名称（模糊）、材料类型（主材/辅材）、单位、状态、创建时间 |
+| 显示列 | 材料名称、类型、规格1/2/3、单位、库存数量、状态、更新时间 |
+| 页面按钮 | 新增、导出、批量启用/禁用、批量删除 |
+| 行按钮 | 编辑、查看库存流水、删除 |
+
+### 6.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:material:list` | 材料列表 | `wms/material/index` | 页面(type=2) | 材料库管理 | 入口权限 |
+| 按钮 | `wms:material:query` | 材料查询 | `#` | 按钮(type=3) | 材料列表 | 列表查询 |
+| 按钮 | `wms:material:create` | 材料新增 | `#` | 按钮(type=3) | 材料列表 | 新增操作 |
+| 按钮 | `wms:material:update` | 材料修改 | `#` | 按钮(type=3) | 材料列表 | 编辑/启用禁用 |
+| 按钮 | `wms:material:delete` | 材料删除 | `#` | 按钮(type=3) | 材料列表 | 删除操作 |
+| 按钮 | `wms:material:export` | 材料导出 | `#` | 按钮(type=3) | 材料列表 | 导出操作 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:material:list`（type=2，菜单入口）+ 按钮权限 `wms:material:query/create/update/delete/export`
+- **后端API**：`WmsMaterialController`（**待实现**），待配置 `@PreAuthorize` 注解
+- **小程序端**：`PERM.WMS_MATERIAL_LIST = 'wms:material:list'`
+
+> ⚠️ **待实现**：`WmsMaterialController` 和菜单条目尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解并添加菜单至 `修改记录.sql`。
+
+### 6.4 页面2：材料新增/编辑页
+
+| 字段 | 说明 |
+|---|---|
+| 材料名称 | 必填，建议租户内唯一 |
+| 材料类型 | 必填：主材/辅材 |
+| 规格1/2/3 | 选填 |
+| 材料单位 | 必填 |
+| 材料图片 | 选填 |
+| 备注 | 选填 |
+
+> 菜单权限：材料新增/编辑页与材料列表页共用同一菜单入口 `wms:material:list`，新增按钮权限 `wms:material:create`，编辑按钮权限 `wms:material:update`（见 6.3 菜单设计）。
+
+### 6.5 操作逻辑
+
+- 新增材料
+  - 结果：新增材料（库存默认 0），写 `system_operate_log（CREATE）`
+- 编辑材料
+  - 结果：更新基础信息，写 `system_operate_log（UPDATE，before/after）`
+- 删除材料
+  - 校验：库存必须为 0；且不存在已确认的出入库/盘点/产品 BOM 引用（或仅允许禁用）
+  - 结果：软删除，写 `system_operate_log（DELETE，before）`
+
+---
+
+## 7. 材料入库
+
+### 7.1 涉及表
+
+- `zn_wms_material_in`：材料入库单主表
+- `zn_wms_material_in_item`：材料入库单明细
+- `zn_wms_material_stock`：材料库存
+- `zn_wms_stock_record`：库存流水
+- `system_operate_log`：操作日志
+
+### 7.2 页面1：材料入库单列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 入库单号、入库日期范围、状态 |
+| 显示列 | 入库单号、入库日期、入库明细（材料名拼接）、状态、创建时间 |
+| 页面按钮 | 新增、导出、批量确认、批量作废 |
+| 行按钮 | 编辑（草稿）、确认、作废、查看详情、删除（草稿） |
+
+### 7.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:materialIn:list` | 材料入库列表 | `wms/materialIn/index` | 页面(type=2) | 材料入库 | 入口权限 |
+| 按钮 | `wms:materialIn:query` | 材料入库查询 | `#` | 按钮(type=3) | 材料入库列表 | 列表查询 |
+| 按钮 | `wms:materialIn:create` | 材料入库新增 | `#` | 按钮(type=3) | 材料入库列表 | 新增操作 |
+| 按钮 | `wms:materialIn:update` | 材料入库修改 | `#` | 按钮(type=3) | 材料入库列表 | 编辑操作 |
+| 按钮 | `wms:materialIn:delete` | 材料入库删除 | `#` | 按钮(type=3) | 材料入库列表 | 删除操作 |
+| 按钮 | `wms:materialIn:export` | 材料入库导出 | `#` | 按钮(type=3) | 材料入库列表 | 导出操作 |
+| 按钮 | `wms:materialIn:confirm` | 材料入库确认 | `#` | 按钮(type=3) | 材料入库列表 | 确认入库 |
+| 按钮 | `wms:materialIn:cancel` | 材料入库作废 | `#` | 按钮(type=3) | 材料入库列表 | 作废入库 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:materialIn:list`（type=2，菜单入口）+ 按钮权限 `wms:materialIn:query/create/update/delete/export/confirm/cancel`
+- **后端API**：`WmsMaterialInController`（**待实现**），待配置 `@PreAuthorize` 注解
+- **小程序端**：`PERM.WMS_MATERIAL_INSTOCK_LIST = 'wms:materialIn:list'`
+
+> ⚠️ **待实现**：`WmsMaterialInController` 和菜单条目尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解并添加菜单至 `修改记录.sql`。
+
+### 7.4 页面2：材料入库单新增/编辑页
+
+| 区域 | 字段 | 说明 |
+|---|---|---|
+| 主信息 | 入库日期、备注 | |
+| 明细 | 材料、入库数量、备注 | 数量 > 0 |
+| 按钮 | 保存草稿、保存并确认、取消 | |
+
+> 菜单权限：材料入库新增/编辑页与入库列表页共用同一菜单入口 `wms:materialIn:list`，新增按钮权限 `wms:materialIn:create`，编辑按钮权限 `wms:materialIn:update`，确认按钮权限 `wms:materialIn:confirm`（见 7.3 菜单设计）。
+
+### 7.5 操作逻辑
+
+逻辑与“产品入库”一致：草稿不影响库存，确认入库更新库存并写库存流水，作废回滚库存并写冲销流水；所有修改/删除记录操作日志。
+
+---
+
+## 8. 材料出库（单独出库 / 按产品领料）
+
+### 8.1 涉及表
+
+- `zn_wms_material_out`：材料出库单主表
+- `zn_wms_material_out_item`：材料出库单明细
+- `zn_wms_product_material`：按产品出库时用于计算材料清单
+- `zn_wms_material_stock`：材料库存
+- `zn_wms_stock_record`：库存流水
+- `system_operate_log`：操作日志
+
+### 8.2 页面1：材料出库单列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 出库单号、出库日期范围、出库方式（单独/按产品）、状态 |
+| 显示列 | 出库单号、出库日期、出库明细（材料名拼接）、出库方式、状态、创建时间 |
+| 页面按钮 | 新增、导出、批量确认、批量作废 |
+| 行按钮 | 编辑（草稿）、确认、作废、查看详情、删除（草稿） |
+
+### 8.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:materialOut:list` | 材料出库 | `wms/materialOut/index` | 页面(type=2) | 材料出库 | 入口权限 |
+| 按钮 | `wms:materialOut:query` | 材料出库查询 | `#` | 按钮(type=3) | 材料出库列表 | 列表查询 |
+| 按钮 | `wms:materialOut:create` | 材料出库新增 | `#` | 按钮(type=3) | 材料出库列表 | 新增操作 |
+| 按钮 | `wms:materialOut:update` | 材料出库修改 | `#` | 按钮(type=3) | 材料出库列表 | 编辑操作 |
+| 按钮 | `wms:materialOut:delete` | 材料出库删除 | `#` | 按钮(type=3) | 材料出库列表 | 删除操作 |
+| 按钮 | `wms:materialOut:export` | 材料出库导出 | `#` | 按钮(type=3) | 材料出库列表 | 导出操作 |
+| 按钮 | `wms:materialOut:confirm` | 材料出库确认 | `#` | 按钮(type=3) | 材料出库列表 | 确认出库 |
+| 按钮 | `wms:materialOut:cancel` | 材料出库作废 | `#` | 按钮(type=3) | 材料出库列表 | 作废出库 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:materialOut:list`（type=2，菜单入口）+ 按钮权限 `wms:materialOut:query/create/update/delete/export/confirm/cancel`
+- **后端API**：`WmsMaterialOutController`（**待实现**），待配置 `@PreAuthorize` 注解
+- **小程序端**：`PERM.WMS_MATERIAL_OUT_LIST = 'wms:materialOut:list'`
+
+> ⚠️ **待实现**：`WmsMaterialOutController` 和菜单条目尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解并添加菜单至 `修改记录.sql`。
+
+### 8.4 页面2：材料出库单新增/编辑页（两种模式）
+
+| 模式 | 输入 | 系统行为 |
+|---|---|---|
+| 单独出库 | 手选材料 + 数量 | 直接生成明细行 |
+| 按产品领料 | 选择产品 + 产品数量 + 项目（可选） | 根据 BOM 计算材料需求：材料数量 = 单品用量 * 产品数量，可允许人工微调（需记录调整原因） |
+
+> 菜单权限：材料出库新增/编辑页与出库列表页共用同一菜单入口 `wms:materialOut:list`，新增按钮权限 `wms:materialOut:create`，编辑按钮权限 `wms:materialOut:update`，确认按钮权限 `wms:materialOut:confirm`（见 8.3 菜单设计）。
+
+### 8.5 操作逻辑
+
+- 草稿保存：仅保存单据与明细，不更新库存
+- 确认出库
+  - 校验：每行数量 > 0；材料有效；库存足够
+  - 结果：逐行扣减材料库存，写 `zn_wms_stock_record（biz_type=MATERIAL_OUT）`，状态置已确认，写 `system_operate_log（CONFIRM）`
+- 作废出库
+  - 校验：已确认且未作废
+  - 结果：逐行回滚库存（加回），写 `zn_wms_stock_record（biz_type=MATERIAL_OUT_CANCEL）`，状态置已作废，写 `system_operate_log（CANCEL）`
+
+---
+
+## 9. 材料盘点
+
+### 9.1 涉及表
+
+- `zn_wms_material_check`：材料盘点主表
+- `zn_wms_material_check_item`：材料盘点明细
+- `zn_wms_material_stock`：材料库存
+- `zn_wms_stock_record`：库存流水（盘点调整）
+- `system_operate_log`：操作日志
+
+### 9.2 页面1：材料盘点列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 盘点单号、盘点日期范围、状态 |
+| 显示列 | 盘点单号、盘点日期、状态、创建时间 |
+| 页面按钮 | 新增、导出 |
+| 行按钮 | 编辑（草稿）、确认、作废、查看详情、删除（草稿） |
+
+### 9.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:materialCheck:list` | 材料盘点列表 | `wms/materialCheck/index` | 页面(type=2) | 材料盘点 | 入口权限 |
+| 按钮 | `wms:materialCheck:query` | 材料盘点查询 | `#` | 按钮(type=3) | 材料盘点列表 | 列表查询 |
+| 按钮 | `wms:materialCheck:create` | 材料盘点新增 | `#` | 按钮(type=3) | 材料盘点列表 | 新增操作 |
+| 按钮 | `wms:materialCheck:update` | 材料盘点修改 | `#` | 按钮(type=3) | 材料盘点列表 | 编辑操作 |
+| 按钮 | `wms:materialCheck:delete` | 材料盘点删除 | `#` | 按钮(type=3) | 材料盘点列表 | 删除操作 |
+| 按钮 | `wms:materialCheck:export` | 材料盘点导出 | `#` | 按钮(type=3) | 材料盘点列表 | 导出操作 |
+| 按钮 | `wms:materialCheck:confirm` | 材料盘点确认 | `#` | 按钮(type=3) | 材料盘点列表 | 确认盘点 |
+| 按钮 | `wms:materialCheck:cancel` | 材料盘点作废 | `#` | 按钮(type=3) | 材料盘点列表 | 作废盘点 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:materialCheck:list`（type=2，菜单入口）+ 按钮权限 `wms:materialCheck:query/create/update/delete/export/confirm/cancel`
+- **后端API**：`WmsMaterialCheckController`（**待实现**），待配置 `@PreAuthorize` 注解
+- **小程序端**：`PERM.WMS_MATERIAL_CHECK_LIST = 'wms:materialCheck:list'`
+
+> ⚠️ **待实现**：`WmsMaterialCheckController` 和菜单条目尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解并添加菜单至 `修改记录.sql`。
+
+### 9.4 操作逻辑
+
+逻辑与“产品盘点”一致：确认后以实际库存为准更新库存并写库存流水；作废是否回滚库存按业务决定（建议不回滚，仅标记无效，重做盘点单）。
+
+---
+
+## 10. 工具库管理
+
+### 10.1 涉及表
+
+- `zn_wms_tool`：工具表
+- `zn_wms_tool_stock`：工具库存（总库存）
+- `system_operate_log`：操作日志
+
+### 10.2 页面1：工具列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 工具名称（模糊）、单位、状态、创建时间 |
+| 显示列 | 工具名称、规格1/2/3、单位、库存数量、状态、更新时间 |
+| 页面按钮 | 新增、导出、批量启用/禁用、批量删除 |
+| 行按钮 | 编辑、查看借还记录、删除 |
+
+### 10.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:tool:list` | 工具列表 | `wms/tool/index` | 页面(type=2) | 工具库管理 | 入口权限 |
+| 按钮 | `wms:tool:query` | 工具查询 | `#` | 按钮(type=3) | 工具列表 | 列表查询 |
+| 按钮 | `wms:tool:create` | 工具新增 | `#` | 按钮(type=3) | 工具列表 | 新增操作 |
+| 按钮 | `wms:tool:update` | 工具修改 | `#` | 按钮(type=3) | 工具列表 | 编辑/启用禁用 |
+| 按钮 | `wms:tool:delete` | 工具删除 | `#` | 按钮(type=3) | 工具列表 | 删除操作 |
+| 按钮 | `wms:tool:export` | 工具导出 | `#` | 按钮(type=3) | 工具列表 | 导出操作 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:tool:list`（type=2，菜单入口）+ 按钮权限 `wms:tool:query/create/update/delete/export`
+- **后端API**：`WmsToolController`（**待实现**），待配置 `@PreAuthorize` 注解
+- **小程序端**：`PERM.WMS_TOOL_LIST = 'wms:tool:list'`
+
+> ⚠️ **待实现**：`WmsToolController` 和菜单条目尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解并添加菜单至 `修改记录.sql`。
+
+### 10.4 操作逻辑
+
+- 新增/编辑/删除：与材料库逻辑一致（删除需库存为 0 且无有效借还单据引用）
+- 库存更新：仅通过“工具借出/归还（确认）”与“工具入库（如需要，可扩展）”改变库存
+
+---
+
+## 11. 工具借出/归还
+### 11.1 涉及表
+
+- `zn_wms_tool_loan`：工具借还主表（单号、项目、借出时间、归还时间、状态等）
+- `zn_wms_tool_loan_item`：工具借还明细（工具、借出数量、归还数量等）
+- `zn_wms_tool_stock`：工具库存
+- `zn_wms_stock_record`：库存流水
+- `system_operate_log`：操作日志
+
+### 11.2 页面1：工具借还列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 单号、项目、状态（草稿/已确认/已归还/已作废）、借出日期范围 |
+| 显示列 | 单号、项目、借出明细（工具名拼接）、借出时间、是否归还、归还时间、状态 |
+| 页面按钮 | 新增、导出 |
+| 行按钮 | 编辑（草稿）、确认借出、登记归还、作废、查看详情、删除（草稿） |
+
+### 11.3 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:toolLoan:list` | 工具借还列表 | `wms/toolLoan/index` | 页面(type=2) | 工具借出/归还 | 入口权限 |
+| 按钮 | `wms:toolLoan:query` | 工具借还查询 | `#` | 按钮(type=3) | 工具借还列表 | 列表查询 |
+| 按钮 | `wms:toolLoan:create` | 工具借还新增 | `#` | 按钮(type=3) | 工具借还列表 | 新增操作 |
+| 按钮 | `wms:toolLoan:update` | 工具借还修改 | `#` | 按钮(type=3) | 工具借还列表 | 编辑操作 |
+| 按钮 | `wms:toolLoan:delete` | 工具借还删除 | `#` | 按钮(type=3) | 工具借还列表 | 删除操作 |
+| 按钮 | `wms:toolLoan:export` | 工具借还导出 | `#` | 按钮(type=3) | 工具借还列表 | 导出操作 |
+| 按钮 | `wms:toolLoan:confirm` | 工具借出确认 | `#` | 按钮(type=3) | 工具借还列表 | 确认借出 |
+| 按钮 | `wms:toolLoan:return` | 工具归还登记 | `#` | 按钮(type=3) | 工具借还列表 | 登记归还 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:toolLoan:list`（type=2，菜单入口）+ 按钮权限 `wms:toolLoan:query/create/update/delete/export/confirm/return`
+- **后端API**：`WmsToolLoanController`（**待实现**），待配置 `@PreAuthorize` 注解
+- **小程序端**：`PERM.WMS_TOOL_LOAN_LIST = 'wms:toolLoan:list'`
+
+> ⚠️ **待实现**：`WmsToolLoanController` 和菜单条目尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解并添加菜单至 `修改记录.sql`。
+
+### 11.4 操作逻辑
+
+- 确认借出
+  - 校验：草稿；工具有效；库存足够
+  - 结果：扣减工具库存（视为“借出占用”），写 `zn_wms_stock_record（biz_type=TOOL_LOAN_OUT）`，状态置已确认，写 `system_operate_log（CONFIRM）`
+- 登记归还
+  - 校验：已确认未归还；归还数量 <= 借出未归还数量
+  - 结果：增加工具库存，写 `zn_wms_stock_record（biz_type=TOOL_LOAN_IN）`，若全部归还则置已归还并写归还时间，写 `system_operate_log（RETURN）`
+- 作废
+  - 校验：已确认未归还时作废需要回滚借出库存；已归还单据作废是否允许按业务决定（建议不允许）
+
+---
+
+## 12. 项目出库（产品/材料混合，需审核）
+
+### 12.1 涉及表
+
+- `zn_wms_project_out`：项目出库主表（单号、项目、日期、状态、审核信息等）
+- `zn_wms_project_out_item`：项目出库明细（类型=产品/材料、物资ID、数量、备注）
+- `zn_wms_product_stock` / `zn_wms_material_stock`：库存（产品按项目维度，材料不按项目维度）
+- `zn_wms_stock_record`：库存流水
+- `system_operate_log`：操作日志
+
+### 12.2 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:projectOut:list` | 项目出库列表 | `wms/projectOut/index` | 页面(type=2) | 项目出库 | 入口权限 |
+| 按钮 | `wms:projectOut:query` | 项目出库查询 | `#` | 按钮(type=3) | 项目出库列表 | 列表查询 |
+| 按钮 | `wms:projectOut:create` | 项目出库新增 | `#` | 按钮(type=3) | 项目出库列表 | 新增操作 |
+| 按钮 | `wms:projectOut:update` | 项目出库修改 | `#` | 按钮(type=3) | 项目出库列表 | 编辑操作 |
+| 按钮 | `wms:projectOut:delete` | 项目出库删除 | `#` | 按钮(type=3) | 项目出库列表 | 删除操作 |
+| 按钮 | `wms:projectOut:export` | 项目出库导出 | `#` | 按钮(type=3) | 项目出库列表 | 导出操作 |
+| 按钮 | `wms:projectOut:submit` | 项目出库提交 | `#` | 按钮(type=3) | 项目出库列表 | 提交审核 |
+| 按钮 | `wms:projectOut:approve` | 项目出库审核 | `#` | 按钮(type=3) | 项目出库列表 | 审核通过 |
+| 按钮 | `wms:projectOut:reject` | 项目出库驳回 | `#` | 按钮(type=3) | 项目出库列表 | 审核驳回 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:projectOut:list`（type=2，菜单入口）+ 按钮权限 `wms:projectOut:query/create/update/delete/export/submit/approve/reject`
+- **后端API**：`WmsProjectOutController`（**待实现**），待配置 `@PreAuthorize` 注解
+- **小程序端**：`PERM.WMS_PROJECT_OUT_LIST = 'wms:projectOut:list'`
+
+> ⚠️ **待实现**：`WmsProjectOutController` 和菜单条目尚未实现，需按本节菜单设计配置 `@PreAuthorize` 注解并添加菜单至 `修改记录.sql`。列表页与审核页共用同一菜单入口 `wms:projectOut:list`，审核通过权限 `wms:projectOut:approve`，审核驳回权限 `wms:projectOut:reject`（见 12.6 页面3：审核页）。
+
+### 12.3 页面1：项目出库单列表页
+
+| 项目 | 说明 |
+|---|---|
+| 查询条件 | 出库单号、出库日期范围、项目、审核状态（草稿/待审核/已审核/已驳回） |
+| 显示列 | 出库单号、出库日期、项目、出库明细（物资名拼接）、审核状态、审核人、审核时间 |
+| 页面按钮 | 新增、导出 |
+| 行按钮 | 编辑（草稿/已驳回）、提交审核、撤回（待审核）、审核、查看详情、删除（草稿） |
+
+> 菜单权限：项目出库列表页使用菜单入口 `wms:projectOut:list`，提交审核按钮权限 `wms:projectOut:submit`，审核按钮权限 `wms:projectOut:approve`/`wms:projectOut:reject`（见 12.2 菜单设计）。
+
+### 12.4 页面2：项目出库单新增/编辑页
+
+| 区域 | 字段 | 说明 |
+|---|---|---|
+| 主信息 | 出库日期、项目、备注 | 项目必填且建议必须进行中 |
+| 明细 | 类型（产品/材料）、物资、出库数量、备注 | 数量 > 0，支持多行 |
+| 按钮 | 保存草稿、提交审核、取消 | 提交后不可编辑（待审核） |
+
+**项目预填逻辑**：
+- 从"我的项目"页面（2.5）点击"出库申请"按钮，URL 携带 `projectId`/`projectName`/`projectCode` 参数 → 进入表单后自动预选对应项目
+- 也可直接从出库单列表页新增，由用户在项目下拉列表中手动选择（调用 `getProjectSimpleList` 获取进行中项目）
+
+> 菜单权限：项目出库新增/编辑页与列表页共用同一菜单入口 `wms:projectOut:list`，新增按钮权限 `wms:projectOut:create`，编辑按钮权限 `wms:projectOut:update`，提交审核按钮权限 `wms:projectOut:submit`（见 12.2 菜单设计）。
+
+### 12.5 菜单设计
+
+| 层级 | 权限标识 | 菜单名称 | 组件路径 | 类型 | 父菜单 | 说明 |
+|---|---|---|---|---|---|---|
+| 菜单入口 | `wms:projectOut:list` | 项目出库列表 | `wms/projectOut/index` | 页面(type=2) | 项目出库 | 入口权限（与列表页共用） |
+| 按钮 | `wms:projectOut:approve` | 项目出库审核 | `#` | 按钮(type=3) | 项目出库列表 | 审核通过 |
+| 按钮 | `wms:projectOut:reject` | 项目出库驳回 | `#` | 按钮(type=3) | 项目出库列表 | 审核驳回 |
+
+**四层权限一致性**：
+- **DB菜单**：`wms:projectOut:list`（type=2，菜单入口）；审核权限 `wms:projectOut:approve`/`wms:projectOut:reject`（type=3 按钮，在列表页按钮组内）
+- **后端API**：`WmsProjectOutController.approve/reject`（**待实现**），待配置 `@PreAuthorize` 注解
+- **小程序端**：审核页通过 URL 路由跳转，路由本身受 `wms:projectOut:list` 入口权限控制
+
+> ⚠️ **待实现**：`WmsProjectOutController` 和菜单条目尚未实现。审核页与列表页共用同一菜单入口 `wms:projectOut:list`，审核按钮权限 `wms:projectOut:approve`（审核通过）、`wms:projectOut:reject`（审核驳回），均归属项目出库列表页按钮组。需按本节菜单设计配置 `@PreAuthorize` 注解并添加菜单至 `修改记录.sql`。
+
+### 12.6 页面3：审核页
+
+| 项目 | 说明 |
+|---|---|
+| 展示 | 单据主信息、明细、当前库存（可选展示） |
+| 输入 | 审核意见 |
+| 按钮 | 通过、驳回 |
+
+> 菜单权限：审核页与列表页共用同一菜单入口 `wms:projectOut:list`，审核通过按钮权限 `wms:projectOut:approve`，审核驳回按钮权限 `wms:projectOut:reject`（见 12.5 菜单设计）。
+
+### 12.7 操作逻辑
+
+- 保存草稿
+  - 结果：保存主表与明细，状态=草稿，不更新库存，写 `system_operate_log（CREATE/UPDATE）`
+- 提交审核（草稿/已驳回 -> 待审核）
+  - 校验：明细不为空；数量 > 0；物资有效；项目有效
+  - 结果：状态置待审核，写 `system_operate_log（SUBMIT）`
+- 撤回（待审核 -> 草稿）
+  - 校验：仅创建人/有权限可撤回
+  - 结果：状态回草稿，写 `system_operate_log（WITHDRAW）`
+- 审核通过（待审核 -> 已审核，才更新库存）
+  - 校验：待审核；逐行校验库存足够（产品走 `zn_wms_product_stock（project_id）`，材料走 `zn_wms_material_stock`）
+  - 结果（事务一致性）：
+    - 逐行扣减库存
+    - 写 `zn_wms_stock_record（biz_type=PROJECT_OUT，biz_id/biz_no）`
+    - 写审核信息：审核人、审核时间、审核意见
+    - 状态置已审核
+    - 写 `system_operate_log（APPROVE）`
+- 审核驳回（待审核 -> 已驳回）
+  - 结果：写审核意见/人/时间；状态置已驳回；允许编辑后重新提交；写 `system_operate_log（REJECT）`
+
+
+

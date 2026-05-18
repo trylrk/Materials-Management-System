@@ -1,0 +1,1587 @@
+# 基础数据文档（MySQL）
+
+来源 SQL：`d:\projects\2026\yudao-all\ruoyi-vue-pro-boot\trunk\sql\mysql\ruoyi-vue-pro.sql`
+生成时间：2026-03-20 11:37:01
+
+共包含 48 张表。
+
+## 表清单
+
+* `infra_api_access_log`：API 访问日志表
+* `infra_api_error_log`：系统异常日志
+* `infra_codegen_column`：代码生成表字段定义
+* `infra_codegen_table`：代码生成表定义
+* `infra_config`：参数配置表
+* `infra_data_source_config`：数据源配置表
+* `infra_file`：文件表
+* `infra_file_config`：文件配置表
+* `infra_file_content`：文件表
+* `infra_job`：定时任务表
+* `infra_job_log`：定时任务日志表
+* `system_dept`：部门表
+* `system_dict_data`：字典数据表
+* `system_dict_type`：字典类型表
+* `system_login_log`：系统访问记录
+* `system_mail_account`：邮箱账号表
+* `system_mail_log`：邮件日志表
+* `system_mail_template`：邮件模版表
+* `system_menu`：菜单权限表
+* `system_notice`：通知公告表
+* `system_notify_message`：站内信消息表
+* `system_notify_template`：站内信模板表
+* `system_oauth2_access_token`：OAuth2 访问令牌
+* `system_oauth2_approve`：OAuth2 批准表
+* `system_oauth2_client`：OAuth2 客户端表
+* `system_oauth2_code`：OAuth2 授权码表
+* `system_oauth2_refresh_token`：OAuth2 刷新令牌
+* `system_operate_log`：操作日志记录 V2 版本
+* `system_post`：岗位信息表
+* `system_role`：角色信息表
+* `system_role_menu`：角色和菜单关联表
+* `system_sms_channel`：短信渠道
+* `system_sms_code`：手机验证码
+* `system_sms_log`：短信日志
+* `system_sms_template`：短信模板
+* `system_social_client`：社交客户端表
+* `system_social_user`：社交用户表
+* `system_social_user_bind`：社交绑定表
+* `system_tenant`：租户表
+* `system_tenant_package`：租户套餐表
+* `system_user_post`：用户岗位表
+* `system_user_role`：用户和角色关联表
+* `system_users`：用户信息表
+* `yudao_demo01_contact`：示例联系人表
+* `yudao_demo02_category`：示例分类表
+* `yudao_demo03_course`：学生课程表
+* `yudao_demo03_grade`：学生班级表
+* `yudao_demo03_student`：学生表
+
+---
+
+## 表结构详情
+
+### 表名：infra_api_access_log
+
+**表描述**：API 访问日志表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 日志主键 | 是 |
+| trace_id | varchar(64) | 链路追踪编号 | 否 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| application_name | varchar(50) | 应用名 | 否 |
+| request_method | varchar(16) | 请求方法名 | 否 |
+| request_url | varchar(255) | 请求地址 | 否 |
+| request_params | text | 请求参数 | 否 |
+| response_body | text | 响应结果 | 否 |
+| user_ip | varchar(50) | 用户 IP | 否 |
+| user_agent | varchar(512) | 浏览器 UA | 否 |
+| operate_module | varchar(50) | 操作模块 | 否 |
+| operate_name | varchar(50) | 操作名 | 否 |
+| operate_type | tinyint | 操作分类 | 否 |
+| begin_time | datetime | 开始请求时间 | 否 |
+| end_time | datetime | 结束请求时间 | 否 |
+| duration | int | 执行时长 | 否 |
+| result_code | int | 结果码 | 否 |
+| result_msg | varchar(512) | 结果提示 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+1. INDEX：`idx_create_time`（create_time）
+
+### 表名：infra_api_error_log
+
+**表描述**：系统异常日志
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| trace_id | varchar(64) | 链路追踪编号 | 否 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| application_name | varchar(50) | 应用名 | 否 |
+| request_method | varchar(16) | 请求方法名 | 否 |
+| request_url | varchar(255) | 请求地址 | 否 |
+| request_params | varchar(8000) | 请求参数 | 否 |
+| user_ip | varchar(50) | 用户 IP | 否 |
+| user_agent | varchar(512) | 浏览器 UA | 否 |
+| exception_time | datetime | 异常发生时间 | 否 |
+| exception_name | varchar(128) | 异常名 | 否 |
+| exception_message | text | 异常导致的消息 | 否 |
+| exception_root_cause_message | text | 异常导致的根消息 | 否 |
+| exception_stack_trace | text | 异常的栈轨迹 | 否 |
+| exception_class_name | varchar(512) | 异常发生的类全名 | 否 |
+| exception_file_name | varchar(512) | 异常发生的类文件 | 否 |
+| exception_method_name | varchar(512) | 异常发生的方法名 | 否 |
+| exception_line_number | int | 异常发生的方法所在行 | 否 |
+| process_status | tinyint | 处理状态 | 否 |
+| process_time | datetime | 处理时间 | 否 |
+| process_user_id | int | 处理用户编号 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_codegen_column
+
+**表描述**：代码生成表字段定义
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| table_id | bigint | 表编号 | 否 |
+| column_name | varchar(200) | 字段名 | 否 |
+| data_type | varchar(100) | 字段类型 | 否 |
+| column_comment | varchar(500) | 字段描述 | 否 |
+| nullable | bit(1) | 是否允许为空 | 否 |
+| primary_key | bit(1) | 是否主键 | 否 |
+| ordinal_position | int | 排序 | 否 |
+| java_type | varchar(32) | Java 属性类型 | 否 |
+| java_field | varchar(64) | Java 属性名 | 否 |
+| dict_type | varchar(200) | 字典类型 | 否 |
+| example | varchar(64) | 数据示例 | 否 |
+| create_operation | bit(1) | 是否为 Create 创建操作的字段 | 否 |
+| update_operation | bit(1) | 是否为 Update 更新操作的字段 | 否 |
+| list_operation | bit(1) | 是否为 List 查询操作的字段 | 否 |
+| list_operation_condition | varchar(32) | List 查询操作的条件类型 | 否 |
+| list_operation_result | bit(1) | 是否为 List 查询操作的返回字段 | 否 |
+| html_type | varchar(32) | 显示类型 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_codegen_table
+
+**表描述**：代码生成表定义
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| data_source_config_id | bigint | 数据源配置的编号 | 否 |
+| scene | tinyint | 生成场景 | 否 |
+| table_name | varchar(200) | 表名称 | 否 |
+| table_comment | varchar(500) | 表描述 | 否 |
+| remark | varchar(500) | 备注 | 否 |
+| module_name | varchar(30) | 模块名 | 否 |
+| business_name | varchar(30) | 业务名 | 否 |
+| class_name | varchar(100) | 类名称 | 否 |
+| class_comment | varchar(50) | 类描述 | 否 |
+| author | varchar(50) | 作者 | 否 |
+| template_type | tinyint | 模板类型 | 否 |
+| front_type | tinyint | 前端类型 | 否 |
+| parent_menu_id | bigint | 父菜单编号 | 否 |
+| master_table_id | bigint | 主表的编号 | 否 |
+| sub_join_column_id | bigint | 子表关联主表的字段编号 | 否 |
+| sub_join_many | bit(1) | 主表与子表是否一对多 | 否 |
+| tree_parent_column_id | bigint | 树表的父字段编号 | 否 |
+| tree_name_column_id | bigint | 树表的名字字段编号 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_config
+
+**表描述**：参数配置表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 参数主键 | 是 |
+| category | varchar(50) | 参数分组 | 否 |
+| type | tinyint | 参数类型 | 否 |
+| name | varchar(100) | 参数名称 | 否 |
+| config_key | varchar(100) | 参数键名 | 否 |
+| value | varchar(500) | 参数键值 | 否 |
+| visible | bit(1) | 是否可见 | 否 |
+| remark | varchar(500) | 备注 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_data_source_config
+
+**表描述**：数据源配置表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 主键编号 | 是 |
+| name | varchar(100) | 参数名称 | 否 |
+| url | varchar(1024) | 数据源连接 | 否 |
+| username | varchar(255) | 用户名 | 否 |
+| password | varchar(255) | 密码 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_file
+
+**表描述**：文件表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 文件编号 | 是 |
+| config_id | bigint | 配置编号 | 否 |
+| name | varchar(256) | 文件名 | 否 |
+| path | varchar(512) | 文件路径 | 否 |
+| url | varchar(1024) | 文件 URL | 否 |
+| type | varchar(128) | 文件类型 | 否 |
+| size | int | 文件大小 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_file_config
+
+**表描述**：文件配置表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| name | varchar(63) | 配置名 | 否 |
+| storage | tinyint | 存储器 | 否 |
+| remark | varchar(255) | 备注 | 否 |
+| master | bit(1) | 是否为主配置 | 否 |
+| config | varchar(4096) | 存储配置 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_file_content
+
+**表描述**：文件表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| config_id | bigint | 配置编号 | 否 |
+| path | varchar(512) | 文件路径 | 否 |
+| content | mediumblob | 文件内容 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_job
+
+**表描述**：定时任务表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 任务编号 | 是 |
+| name | varchar(32) | 任务名称 | 否 |
+| status | tinyint | 任务状态 | 否 |
+| handler_name | varchar(64) | 处理器的名字 | 否 |
+| handler_param | varchar(255) | 处理器的参数 | 否 |
+| cron_expression | varchar(32) | CRON 表达式 | 否 |
+| retry_count | int | 重试次数 | 否 |
+| retry_interval | int | 重试间隔 | 否 |
+| monitor_timeout | int | 监控超时时间 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：infra_job_log
+
+**表描述**：定时任务日志表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 日志编号 | 是 |
+| job_id | bigint | 任务编号 | 否 |
+| handler_name | varchar(64) | 处理器的名字 | 否 |
+| handler_param | varchar(255) | 处理器的参数 | 否 |
+| execute_index | tinyint | 第几次执行 | 否 |
+| begin_time | datetime | 开始执行时间 | 否 |
+| end_time | datetime | 结束执行时间 | 否 |
+| duration | int | 执行时长 | 否 |
+| status | tinyint | 任务状态 | 否 |
+| result | varchar(4000) | 结果数据 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_dept
+
+**表描述**：部门表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 部门id | 是 |
+| name | varchar(30) | 部门名称 | 否 |
+| parent_id | bigint | 父部门id | 否 |
+| sort | int | 显示顺序 | 否 |
+| leader_user_id | bigint | 负责人 | 否 |
+| phone | varchar(11) | 联系电话 | 否 |
+| email | varchar(50) | 邮箱 | 否 |
+| status | tinyint | 部门状态（0正常 1停用） | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_dict_data
+
+**表描述**：字典数据表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 字典编码 | 是 |
+| sort | int | 字典排序 | 否 |
+| label | varchar(100) | 字典标签 | 否 |
+| value | varchar(100) | 字典键值 | 否 |
+| dict_type | varchar(100) | 字典类型 | 否 |
+| status | tinyint | 状态（0正常 1停用） | 否 |
+| color_type | varchar(100) | 颜色类型 | 否 |
+| css_class | varchar(100) | css 样式 | 否 |
+| remark | varchar(500) | 备注 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_dict_type
+
+**表描述**：字典类型表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 字典主键 | 是 |
+| name | varchar(100) | 字典名称 | 否 |
+| type | varchar(100) | 字典类型 | 否 |
+| status | tinyint | 状态（0正常 1停用） | 否 |
+| remark | varchar(500) | 备注 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| deleted_time | datetime | 删除时间 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_login_log
+
+**表描述**：系统访问记录
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 访问ID | 是 |
+| log_type | bigint | 日志类型 | 否 |
+| trace_id | varchar(64) | 链路追踪编号 | 否 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| username | varchar(50) | 用户账号 | 否 |
+| result | tinyint | 登陆结果 | 否 |
+| user_ip | varchar(50) | 用户 IP | 否 |
+| user_agent | varchar(512) | 浏览器 UA | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_mail_account
+
+**表描述**：邮箱账号表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 主键 | 是 |
+| mail | varchar(255) | 邮箱 | 否 |
+| username | varchar(255) | 用户名 | 否 |
+| password | varchar(255) | 密码 | 否 |
+| host | varchar(255) | SMTP 服务器域名 | 否 |
+| port | int | SMTP 服务器端口 | 否 |
+| ssl_enable | bit(1) | 是否开启 SSL | 否 |
+| starttls_enable | bit(1) | 是否开启 STARTTLS | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_mail_log
+
+**表描述**：邮件日志表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| to_mail | varchar(255) | 接收邮箱地址 | 否 |
+| account_id | bigint | 邮箱账号编号 | 否 |
+| from_mail | varchar(255) | 发送邮箱地址 | 否 |
+| template_id | bigint | 模板编号 | 否 |
+| template_code | varchar(63) | 模板编码 | 否 |
+| template_nickname | varchar(255) | 模版发送人名称 | 否 |
+| template_title | varchar(255) | 邮件标题 | 否 |
+| template_content | varchar(10240) | 邮件内容 | 否 |
+| template_params | varchar(255) | 邮件参数 | 否 |
+| send_status | tinyint | 发送状态 | 否 |
+| send_time | datetime | 发送时间 | 否 |
+| send_message_id | varchar(255) | 发送返回的消息 ID | 否 |
+| send_exception | varchar(4096) | 发送异常 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_mail_template
+
+**表描述**：邮件模版表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| name | varchar(63) | 模板名称 | 否 |
+| code | varchar(63) | 模板编码 | 否 |
+| account_id | bigint | 发送的邮箱账号编号 | 否 |
+| nickname | varchar(255) | 发送人名称 | 否 |
+| title | varchar(255) | 模板标题 | 否 |
+| content | varchar(10240) | 模板内容 | 否 |
+| params | varchar(255) | 参数数组 | 否 |
+| status | tinyint | 开启状态 | 否 |
+| remark | varchar(255) | 备注 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_menu
+
+**表描述**：菜单权限表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 菜单ID | 是 |
+| name | varchar(50) | 菜单名称 | 否 |
+| permission | varchar(100) | 权限标识 | 否 |
+| type | tinyint | 菜单类型 | 否 |
+| sort | int | 显示顺序 | 否 |
+| parent_id | bigint | 父菜单ID | 否 |
+| path | varchar(200) | 路由地址 | 否 |
+| icon | varchar(100) | 菜单图标 | 否 |
+| component | varchar(255) | 组件路径 | 否 |
+| component_name | varchar(255) | 组件名 | 否 |
+| status | tinyint | 菜单状态 | 否 |
+| visible | bit(1) | 是否可见 | 否 |
+| keep_alive | bit(1) | 是否缓存 | 否 |
+| always_show | bit(1) | 是否总是显示 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_notice
+
+**表描述**：通知公告表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 公告ID | 是 |
+| title | varchar(50) | 公告标题 | 否 |
+| content | text | 公告内容 | 否 |
+| type | tinyint | 公告类型（1通知 2公告） | 否 |
+| status | tinyint | 公告状态（0正常 1关闭） | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_notify_message
+
+**表描述**：站内信消息表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 用户ID | 是 |
+| user_id | bigint | 用户id | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| template_id | bigint | 模版编号 | 否 |
+| template_code | varchar(64) | 模板编码 | 否 |
+| template_nickname | varchar(63) | 模版发送人名称 | 否 |
+| template_content | varchar(1024) | 模版内容 | 否 |
+| template_type | int | 模版类型 | 否 |
+| template_params | varchar(255) | 模版参数 | 否 |
+| read_status | bit(1) | 是否已读 | 否 |
+| read_time | datetime | 阅读时间 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_notify_template
+
+**表描述**：站内信模板表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 主键 | 是 |
+| name | varchar(63) | 模板名称 | 否 |
+| code | varchar(64) | 模版编码 | 否 |
+| nickname | varchar(255) | 发送人名称 | 否 |
+| content | varchar(1024) | 模版内容 | 否 |
+| type | tinyint | 类型 | 否 |
+| params | varchar(255) | 参数数组 | 否 |
+| status | tinyint | 状态 | 否 |
+| remark | varchar(255) | 备注 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_oauth2_access_token
+
+**表描述**：OAuth2 访问令牌
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| user_info | varchar(512) | 用户信息 | 否 |
+| access_token | varchar(255) | 访问令牌 | 否 |
+| refresh_token | varchar(32) | 刷新令牌 | 否 |
+| client_id | varchar(255) | 客户端编号 | 否 |
+| scopes | varchar(255) | 授权范围 | 否 |
+| expires_time | datetime | 过期时间 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+1. INDEX：`idx_access_token`（access_token）
+2. INDEX：`idx_refresh_token`（refresh_token）
+
+### 表名：system_oauth2_approve
+
+**表描述**：OAuth2 批准表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| client_id | varchar(255) | 客户端编号 | 否 |
+| scope | varchar(255) | 授权范围 | 否 |
+| approved | bit(1) | 是否接受 | 否 |
+| expires_time | datetime | 过期时间 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_oauth2_client
+
+**表描述**：OAuth2 客户端表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| client_id | varchar(255) | 客户端编号 | 否 |
+| secret | varchar(255) | 客户端密钥 | 否 |
+| name | varchar(255) | 应用名 | 否 |
+| logo | varchar(255) | 应用图标 | 否 |
+| description | varchar(255) | 应用描述 | 否 |
+| status | tinyint | 状态 | 否 |
+| access_token_validity_seconds | int | 访问令牌的有效期 | 否 |
+| refresh_token_validity_seconds | int | 刷新令牌的有效期 | 否 |
+| redirect_uris | varchar(255) | 可重定向的 URI 地址 | 否 |
+| authorized_grant_types | varchar(255) | 授权类型 | 否 |
+| scopes | varchar(255) | 授权范围 | 否 |
+| auto_approve_scopes | varchar(255) | 自动通过的授权范围 | 否 |
+| authorities | varchar(255) | 权限 | 否 |
+| resource_ids | varchar(255) | 资源 | 否 |
+| additional_information | varchar(4096) | 附加信息 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_oauth2_code
+
+**表描述**：OAuth2 授权码表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| code | varchar(32) | 授权码 | 否 |
+| client_id | varchar(255) | 客户端编号 | 否 |
+| scopes | varchar(255) | 授权范围 | 否 |
+| expires_time | datetime | 过期时间 | 否 |
+| redirect_uri | varchar(255) | 可重定向的 URI 地址 | 否 |
+| state | varchar(255) | 状态 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_oauth2_refresh_token
+
+**表描述**：OAuth2 刷新令牌
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| user_id | bigint | 用户编号 | 否 |
+| refresh_token | varchar(32) | 刷新令牌 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| client_id | varchar(255) | 客户端编号 | 否 |
+| scopes | varchar(255) | 授权范围 | 否 |
+| expires_time | datetime | 过期时间 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_operate_log
+
+**表描述**：操作日志记录 V2 版本
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 日志主键 | 是 |
+| trace_id | varchar(64) | 链路追踪编号 | 否 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| type | varchar(50) | 操作模块类型 | 否 |
+| sub_type | varchar(50) | 操作名 | 否 |
+| biz_id | bigint | 操作数据模块编号 | 否 |
+| action | varchar(2000) | 操作内容 | 否 |
+| success | bit(1) | 操作结果 | 否 |
+| extra | varchar(2000) | 拓展字段 | 否 |
+| request_method | varchar(16) | 请求方法名 | 否 |
+| request_url | varchar(255) | 请求地址 | 否 |
+| user_ip | varchar(50) | 用户 IP | 否 |
+| user_agent | varchar(512) | 浏览器 UA | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_post
+
+**表描述**：岗位信息表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 岗位ID | 是 |
+| code | varchar(64) | 岗位编码 | 否 |
+| name | varchar(50) | 岗位名称 | 否 |
+| sort | int | 显示顺序 | 否 |
+| status | tinyint | 状态（0正常 1停用） | 否 |
+| remark | varchar(500) | 备注 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_role
+
+**表描述**：角色信息表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 角色ID | 是 |
+| name | varchar(30) | 角色名称 | 否 |
+| code | varchar(100) | 角色权限字符串 | 否 |
+| sort | int | 显示顺序 | 否 |
+| data_scope | tinyint | 数据范围（1：全部数据权限 2：自定数据权限 3：本部门数据权限 4：本部门及以下数据权限） | 否 |
+| data_scope_dept_ids | varchar(500) | 数据范围(指定部门数组) | 否 |
+| status | tinyint | 角色状态（0正常 1停用） | 否 |
+| type | tinyint | 角色类型 | 否 |
+| remark | varchar(500) | 备注 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_role_menu
+
+**表描述**：角色和菜单关联表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 自增编号 | 是 |
+| role_id | bigint | 角色ID | 否 |
+| menu_id | bigint | 菜单ID | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_sms_channel
+
+**表描述**：短信渠道
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| signature | varchar(12) | 短信签名 | 否 |
+| code | varchar(63) | 渠道编码 | 否 |
+| status | tinyint | 开启状态 | 否 |
+| remark | varchar(255) | 备注 | 否 |
+| api_key | varchar(128) | 短信 API 的账号 | 否 |
+| api_secret | varchar(128) | 短信 API 的秘钥 | 否 |
+| callback_url | varchar(255) | 短信发送回调 URL | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_sms_code
+
+**表描述**：手机验证码
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| mobile | varchar(11) | 手机号 | 否 |
+| code | varchar(6) | 验证码 | 否 |
+| create_ip | varchar(15) | 创建 IP | 否 |
+| scene | tinyint | 发送场景 | 否 |
+| today_index | tinyint | 今日发送的第几条 | 否 |
+| used | tinyint | 是否使用 | 否 |
+| used_time | datetime | 使用时间 | 否 |
+| used_ip | varchar(255) | 使用 IP | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+1. INDEX：`idx_mobile`（mobile）
+
+### 表名：system_sms_log
+
+**表描述**：短信日志
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| channel_id | bigint | 短信渠道编号 | 否 |
+| channel_code | varchar(63) | 短信渠道编码 | 否 |
+| template_id | bigint | 模板编号 | 否 |
+| template_code | varchar(63) | 模板编码 | 否 |
+| template_type | tinyint | 短信类型 | 否 |
+| template_content | varchar(255) | 短信内容 | 否 |
+| template_params | varchar(255) | 短信参数 | 否 |
+| api_template_id | varchar(63) | 短信 API 的模板编号 | 否 |
+| mobile | varchar(11) | 手机号 | 否 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| send_status | tinyint | 发送状态 | 否 |
+| send_time | datetime | 发送时间 | 否 |
+| api_send_code | varchar(63) | 短信 API 发送结果的编码 | 否 |
+| api_send_msg | varchar(255) | 短信 API 发送失败的提示 | 否 |
+| api_request_id | varchar(255) | 短信 API 发送返回的唯一请求 ID | 否 |
+| api_serial_no | varchar(255) | 短信 API 发送返回的序号 | 否 |
+| receive_status | tinyint | 接收状态 | 否 |
+| receive_time | datetime | 接收时间 | 否 |
+| api_receive_code | varchar(63) | API 接收结果的编码 | 否 |
+| api_receive_msg | varchar(255) | API 接收结果的说明 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_sms_template
+
+**表描述**：短信模板
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| type | tinyint | 模板类型 | 否 |
+| status | tinyint | 开启状态 | 否 |
+| code | varchar(63) | 模板编码 | 否 |
+| name | varchar(63) | 模板名称 | 否 |
+| content | varchar(255) | 模板内容 | 否 |
+| params | varchar(255) | 参数数组 | 否 |
+| remark | varchar(255) | 备注 | 否 |
+| api_template_id | varchar(63) | 短信 API 的模板编号 | 否 |
+| channel_id | bigint | 短信渠道编号 | 否 |
+| channel_code | varchar(63) | 短信渠道编码 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_social_client
+
+**表描述**：社交客户端表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| name | varchar(255) | 应用名 | 否 |
+| social_type | tinyint | 社交平台的类型 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| client_id | varchar(255) | 客户端编号 | 否 |
+| client_secret | varchar(255) | 客户端密钥 | 否 |
+| agent_id | varchar(255) | 代理编号 | 否 |
+| status | tinyint | 状态 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_social_user
+
+**表描述**：社交用户表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint UNSIGNED | 主键(自增策略) | 是 |
+| type | tinyint | 社交平台的类型 | 否 |
+| openid | varchar(32) | 社交 openid | 否 |
+| token | varchar(256) | 社交 token | 否 |
+| raw_token_info | varchar(1024) | 原始 Token 数据，一般是 JSON 格式 | 否 |
+| nickname | varchar(32) | 用户昵称 | 否 |
+| avatar | varchar(255) | 用户头像 | 否 |
+| raw_user_info | varchar(1024) | 原始用户数据，一般是 JSON 格式 | 否 |
+| code | varchar(256) | 最后一次的认证 code | 否 |
+| state | varchar(256) | 最后一次的认证 state | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_social_user_bind
+
+**表描述**：社交绑定表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint UNSIGNED | 主键(自增策略) | 是 |
+| user_id | bigint | 用户编号 | 否 |
+| user_type | tinyint | 用户类型 | 否 |
+| social_type | tinyint | 社交平台的类型 | 否 |
+| social_user_id | bigint | 社交用户的编号 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_tenant
+
+**表描述**：租户表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 租户编号 | 是 |
+| name | varchar(30) | 租户名 | 否 |
+| contact_user_id | bigint | 联系人的用户编号 | 否 |
+| contact_name | varchar(30) | 联系人 | 否 |
+| contact_mobile | varchar(500) | 联系手机 | 否 |
+| status | tinyint | 租户状态（0正常 1停用） | 否 |
+| website | varchar(256) | 绑定域名 | 否 |
+| package_id | bigint | 租户套餐编号 | 否 |
+| expire_time | datetime | 过期时间 | 否 |
+| account_count | int | 账号数量 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_tenant_package
+
+**表描述**：租户套餐表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 套餐编号 | 是 |
+| name | varchar(30) | 套餐名 | 否 |
+| status | tinyint | 租户状态（0正常 1停用） | 否 |
+| remark | varchar(256) | 备注 | 否 |
+| menu_ids | varchar(4096) | 关联的菜单编号 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_user_post
+
+**表描述**：用户岗位表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | id | 是 |
+| user_id | bigint | 用户ID | 否 |
+| post_id | bigint | 岗位ID | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_user_role
+
+**表描述**：用户和角色关联表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 自增编号 | 是 |
+| user_id | bigint | 用户ID | 否 |
+| role_id | bigint | 角色ID | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：system_users
+
+**表描述**：用户信息表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 用户ID | 是 |
+| username | varchar(30) | 用户账号 | 否 |
+| password | varchar(100) | 密码 | 否 |
+| nickname | varchar(30) | 用户昵称 | 否 |
+| remark | varchar(500) | 备注 | 否 |
+| dept_id | bigint | 部门ID | 否 |
+| post_ids | varchar(255) | 岗位编号数组 | 否 |
+| email | varchar(50) | 用户邮箱 | 否 |
+| mobile | varchar(11) | 手机号码 | 否 |
+| sex | tinyint | 用户性别 | 否 |
+| avatar | varchar(512) | 头像地址 | 否 |
+| status | tinyint | 帐号状态（0正常 1停用） | 否 |
+| login_ip | varchar(50) | 最后登录IP | 否 |
+| login_date | datetime | 最后登录时间 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：yudao_demo01_contact
+
+**表描述**：示例联系人表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| name | varchar(100) | 名字 | 否 |
+| sex | tinyint(1) | 性别 | 否 |
+| birthday | datetime | 出生年 | 否 |
+| description | varchar(255) | 简介 | 否 |
+| avatar | varchar(512) | 头像 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：yudao_demo02_category
+
+**表描述**：示例分类表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| name | varchar(100) | 名字 | 否 |
+| parent_id | bigint | 父级编号 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：yudao_demo03_course
+
+**表描述**：学生课程表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| student_id | bigint | 学生编号 | 否 |
+| name | varchar(100) | 名字 | 否 |
+| score | tinyint | 分数 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：yudao_demo03_grade
+
+**表描述**：学生班级表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| student_id | bigint | 学生编号 | 否 |
+| name | varchar(100) | 名字 | 否 |
+| teacher | varchar(255) | 班主任 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+
+### 表名：yudao_demo03_student
+
+**表描述**：学生表
+
+#### 表结构
+
+| 列名 | 数据类型 | 中文描述 | 是否主键 |
+|------|----------|----------|----------|
+| id | bigint | 编号 | 是 |
+| name | varchar(100) | 名字 | 否 |
+| sex | tinyint | 性别 | 否 |
+| birthday | datetime | 出生日期 | 否 |
+| description | varchar(255) | 简介 | 否 |
+| creator | varchar(64) | 创建者 | 否 |
+| create_time | datetime | 创建时间 | 否 |
+| updater | varchar(64) | 更新者 | 否 |
+| update_time | datetime | 更新时间 | 否 |
+| deleted | bit(1) | 是否删除 | 否 |
+| tenant_id | bigint | 租户编号 | 否 |
+
+#### 主键
+
+- `id`
+
+#### 索引
+
+- 无
+

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#2563eb",
+                        "background-light": "#f8fafc",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            min-height: max(884px, 100dvh);
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
+<div class="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden">
+<header class="sticky top-0 z-10 flex items-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-md p-4 border-b border-slate-200 dark:border-slate-800 justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-slate-900 dark:text-slate-100 cursor-pointer">arrow_back</span>
+<h1 class="text-lg font-bold leading-tight tracking-[-0.015em]">产品盘点</h1>
+</div>
+<div class="text-primary">
+<span class="material-symbols-outlined">more_horiz</span>
+</div>
+</header>
+<main class="flex-1 pb-32">
+<div class="px-4 pt-4">
+<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">基本信息</h2>
+<div class="bg-white dark:bg-slate-900 rounded-xl p-4 shadow-sm border border-slate-100 dark:border-slate-800">
+<div class="grid grid-cols-1 gap-4">
+<div class="flex flex-col gap-1">
+<span class="text-xs text-slate-500 dark:text-slate-400">盘点编号</span>
+<span class="text-base font-medium">PD20231024001</span>
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-xs text-slate-500 dark:text-slate-400">盘点日期</label>
+<div class="relative">
+<input class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-primary/50" readonly="" type="text" value="2023-10-24"/>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">calendar_today</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<span class="text-xs text-slate-500 dark:text-slate-400">盘点人</span>
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-xs">person</span>
+</div>
+<span class="text-sm font-medium">张三</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="px-4 pt-6">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2">
+<h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">产品列表</h2>
+<span class="text-xs text-primary font-medium bg-primary/10 px-2 py-0.5 rounded-full">共 2 项</span>
+</div>
+<button class="flex items-center gap-1 text-xs font-bold text-primary hover:bg-primary/5 px-2 py-1 rounded-lg transition-colors">
+<span class="material-symbols-outlined text-sm">add</span>
+                        添加产品
+                    </button>
+</div>
+<div class="space-y-4">
+<div class="bg-white dark:bg-slate-900 rounded-xl overflow-hidden shadow-sm border border-slate-100 dark:border-slate-800">
+<div class="p-4 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="text-base font-bold text-slate-900 dark:text-slate-100">冷轧板 1.5mm</h3>
+<p class="text-xs text-slate-500 mt-1">1500 * 3000 * 1.5mm</p>
+</div>
+<span class="bg-emerald-500/10 text-emerald-600 text-[10px] font-bold px-2 py-0.5 rounded-full">在库</span>
+</div>
+</div>
+<div class="p-4 space-y-3">
+<div class="grid grid-cols-2 gap-4 text-xs">
+<div>
+<p class="text-slate-400 mb-1">所属项目</p>
+<p class="font-medium">某某大厦建设项目</p>
+</div>
+</div>
+<div class="pt-2 flex items-center justify-between gap-4 border-t border-slate-100 dark:border-slate-800">
+<div class="flex flex-col">
+<span class="text-xs text-slate-400">当前数量</span>
+<span class="text-lg font-bold text-slate-700 dark:text-slate-300">500</span>
+</div>
+<div class="flex-1 max-w-[160px]">
+<span class="text-xs text-slate-400 mb-1 block">盘点数量</span>
+<input class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-lg py-2 px-3 text-sm focus:ring-primary focus:border-primary" placeholder="请输入数量" type="number"/>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-white dark:bg-slate-900 rounded-xl overflow-hidden shadow-sm border border-slate-100 dark:border-slate-800">
+<div class="p-4 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="text-base font-bold text-slate-900 dark:text-slate-100">镀锌方管 40*40</h3>
+<p class="text-xs text-slate-500 mt-1">6000mm * 2.5mm</p>
+</div>
+<span class="bg-emerald-500/10 text-emerald-600 text-[10px] font-bold px-2 py-0.5 rounded-full">在库</span>
+</div>
+</div>
+<div class="p-4 space-y-3">
+<div class="grid grid-cols-2 gap-4 text-xs">
+<div>
+<p class="text-slate-400 mb-1">所属项目</p>
+<p class="font-medium">中心医院扩建工程</p>
+</div>
+</div>
+<div class="pt-2 flex items-center justify-between gap-4 border-t border-slate-100 dark:border-slate-800">
+<div class="flex flex-col">
+<span class="text-xs text-slate-400">当前数量</span>
+<span class="text-lg font-bold text-slate-700 dark:text-slate-300">120</span>
+</div>
+<div class="flex-1 max-w-[160px]">
+<span class="text-xs text-slate-400 mb-1 block">盘点数量</span>
+<input class="w-full bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 rounded-lg py-2 px-3 text-sm focus:ring-primary focus:border-primary" placeholder="请输入数量" type="number"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-4">
+<button class="w-full py-4 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl flex flex-col items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group">
+<div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-primary">add</span>
+</div>
+<span class="text-sm font-semibold text-slate-500 dark:text-slate-400">添加盘点产品</span>
+</button>
+</div>
+</div>
+</main>
+<footer class="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 p-4 pb-8">
+<div class="flex gap-3 max-w-4xl mx-auto">
+<button class="flex-1 h-12 rounded-xl border-2 border-primary text-primary font-bold transition-colors hover:bg-primary/5">
+                    保存
+                </button>
+<button class="flex-[2] h-12 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/30 transition-transform active:scale-[0.98]">
+                    确认提交
+                </button>
+</div>
+</footer>
+</div>
+</body></html>

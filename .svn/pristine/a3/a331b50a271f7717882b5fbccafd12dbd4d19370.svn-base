@@ -1,0 +1,360 @@
+<template>
+  <Dialog :title="dialogTitle" v-model="dialogVisible" width="900px">
+    <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item label="盘点日期" prop="checkDate">
+            <el-date-picker
+              v-model="formData.checkDate"
+              type="datetime"
+              placeholder="请选择盘点日期"
+              class="!w-full"
+              format="YYYY-MM-DD HH:mm:ss"
+              value-format="YYYY-MM-DD HH:mm:ss"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="所属项目" prop="projectId">
+            <el-select v-model="formData.projectId" placeholder="请选择项目" clearable class="!w-full" @change="handleProjectChange">
+              <el-option
+                v-for="project in projectList"
+                :key="project.id"
+                :label="project.name"
+                :value="project.id"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-form-item label="备注" prop="remark">
+        <el-input v-model="formData.remark" type="textarea" placeholder="请输入备注" />
+      </el-form-item>
+
+      <el-form-item label="盘点明细">
+        <div class="w-full">
+          <el-button type="primary" size="small" @click="handleAddItem" :disabled="!formData.projectId">
+            <Icon class="mr-5px" icon="ep:plus" /> 添加产品
+          </el-button>
+          <el-table :data="formData.items" class="mt-10px" border show-summary v-loading="loadingProduct">
+            <el-table-column label="产品" prop="productId" min-width="200">
+              <template #default="{ row, $index }">
+                <el-select
+                  v-model="row.productId"
+                  placeholder="请选择产品"
+                  filterable
+                  @change="handleProductChange(row, $index)"
+                  :disabled="!!row.id"
+                >
+                  <el-option
+                    v-for="product in productList"
+                    :key="product.id"
+                    :label="product.name"
+                    :value="product.id"
+                  />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column label="规格" align="center" min-width="160">
+              <template #default="{ row }">
+                <span v-if="row.spec1">{{ row.spec1 }}</span>
+                <span v-if="row.spec2"> * {{ row.spec2 }}</span>
+                <span v-if="row.spec3"> * {{ row.spec3 }}</span>
+                <span v-if="!row.spec1 && !row.spec2 && !row.spec3">-</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="单位" prop="unitName" width="80" align="center" />
+            <el-table-column label="账面数量" prop="bookQty" width="120" align="center">
+              <template #default="{ row }">
+                <span>{{ row.bookQty ?? '-' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="实际数量" prop="actualQty" width="150">
+              <template #default="{ row }">
+                <el-input-number
+                  v-model="row.actualQty"
+                  :min="0"
+                  :precision="2"
+                  controls-position="right"
+                  class="!w-full"
+                  placeholder="请输入"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column label="差异数量" prop="diffQty" width="120" align="center">
+              <template #default="{ row }">
+                <span :class="getDiffClass(calculateDiffValue(row))">
+                  {{ calculateDiff(row) }}
+                </span>
+              </template>
+            </el-table-column>
+            <el-table-column label="备注" prop="remark" min-width="150">
+              <template #default="{ row }">
+                <el-input v-model="row.remark" placeholder="备注" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="80" align="center">
+              <template #default="{ $index }">
+                <el-button link type="danger" @click="handleRemoveItem($index)" :disabled="formData.items.length <= 1">
+                  <Icon icon="ep:delete" />
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </el-form-item>
+    </el-form>
+
+    <template #footer>
+      <el-button @click="dialogVisible = false">取 消</el-button>
+      <el-button type="primary" @click="submitForm" :loading="formLoading">保 存</el-button>
+    </template>
+  </Dialog>
+</template>
+
+<script setup lang="ts">
+import { ProductCheckVO, ProductCheckItemVO, ProductCheckSaveVO, createProductCheck, updateProductCheck, getProductCheck } from '@/api/wms/productCheck'
+import { projectApi } from '@/api/wms/project'
+import { getProductPageByProject, getProductStockList } from '@/api/wms/product'
+import { formatDate } from '@/utils/formatTime'
+import dayjs from 'dayjs'
+
+const message = useMessage()
+
+const dialogVisible = ref(false)
+const dialogTitle = ref('')
+const formLoading = ref(false)
+const formRef = ref()
+const projectList = ref<any[]>([])
+const productList = ref<any[]>([])
+const loadingProduct = ref(false)
+
+const formData = ref<ProductCheckSaveVO>({
+  id: undefined,
+  checkDate: undefined,
+  projectId: undefined,
+  remark: '',
+  items: []
+})
+
+const formRules = reactive({
+  checkDate: [{ required: true, message: '盘点日期不能为空', trigger: 'change' }],
+  projectId: [{ required: true, message: '所属项目不能为空', trigger: 'change' }]
+})
+
+const emit = defineEmits(['success'])
+
+const open = async (type: string, id?: number) => {
+  dialogVisible.value = true
+  dialogTitle.value = type === 'create' ? '新增产品盘点' : '编辑产品盘点'
+
+  await Promise.all([
+    loadProjectList()
+  ])
+
+  if (id) {
+    formLoading.value = true
+    try {
+      const data = await getProductCheck(id)
+      formData.value = {
+        id: data.id,
+        checkDate: data.checkDate ? formatDate(new Date(data.checkDate), 'YYYY-MM-DD HH:mm:ss') : undefined,
+        projectId: data.projectId,
+        remark: data.remark,
+        items: data.items?.map((item: any) => ({
+          id: item.id,
+          productId: item.productId,
+          productName: item.productName,
+          unitName: item.unitName,
+          spec1: item.spec1,
+          spec2: item.spec2,
+          spec3: item.spec3,
+          bookQty: item.bookQty,
+          actualQty: item.actualQty,
+          remark: item.remark
+        })) || []
+      }
+      await loadProductList(data.projectId)
+    } catch (error) {
+      console.error('获取盘点详情失败:', error)
+      message.error('获取盘点详情失败')
+    } finally {
+      formLoading.value = false
+    }
+  } else {
+    formData.value = {
+      id: undefined,
+      checkDate: dayjs().format('YYYY-MM-DD HH:mm:ss'),
+      projectId: undefined,
+      remark: '',
+      items: []
+    }
+  }
+}
+
+const loadProjectList = async () => {
+  try {
+    const res = await projectApi.getProjectSimpleList()
+    projectList.value = res?.data || res || []
+  } catch (error) {
+    console.error('获取项目列表失败:', error)
+    projectList.value = []
+  }
+}
+
+const loadProductList = async (projectId?: number) => {
+  if (!projectId) {
+    productList.value = []
+    return
+  }
+
+  loadingProduct.value = true
+  try {
+    const data = await getProductPageByProject({ projectId, pageSize: 100 })
+    productList.value = data?.list || data || []
+  } catch (error) {
+    console.error('获取项目产品列表失败:', error)
+    message.error('获取项目产品列表失败')
+    productList.value = []
+  } finally {
+    loadingProduct.value = false
+  }
+}
+
+const handleProjectChange = async (projectId: number) => {
+  if (projectId) {
+    await loadProductList(projectId)
+    formData.value.items = []
+  } else {
+    productList.value = []
+    formData.value.items = []
+  }
+}
+
+const handleAddItem = () => {
+  if (!formData.value.items) {
+    formData.value.items = []
+  }
+  formData.value.items.push({
+    productId: undefined,
+    bookQty: 0,
+    actualQty: 0,
+    remark: ''
+  })
+}
+
+const handleRemoveItem = (index: number) => {
+  formData.value.items?.splice(index, 1)
+}
+
+const handleProductChange = async (row: ProductCheckItemVO, index: number) => {
+  if (!row.productId) {
+    row.bookQty = 0
+    row.actualQty = 0
+    return
+  }
+
+  const selectedProducts = formData.value.items?.map(item => item.productId).filter(id => id !== undefined)
+  if (selectedProducts && selectedProducts.filter(p => p === row.productId).length > 1) {
+    message.warning('该产品已选择，请选择其他产品')
+    row.productId = undefined
+    row.bookQty = 0
+    row.actualQty = 0
+    return
+  }
+
+  try {
+    loadingProduct.value = true
+    const stockList = await getProductStockList(row.productId)
+    const currentProjectStock = stockList?.find(stock => stock.projectId === formData.value.projectId)
+    row.bookQty = currentProjectStock?.stockQty || 0
+    row.actualQty = currentProjectStock?.stockQty || 0
+
+    const product = productList.value.find(p => p.id === row.productId)
+    if (product) {
+      row.productName = product.name
+      row.unitName = product.unitName
+      row.spec1 = product.spec1
+      row.spec2 = product.spec2
+      row.spec3 = product.spec3
+    }
+  } catch (error) {
+    console.error('获取账面数量失败:', error)
+    message.error('获取账面数量失败')
+    row.bookQty = 0
+    row.actualQty = 0
+  } finally {
+    loadingProduct.value = false
+  }
+}
+
+const calculateDiffValue = (row: ProductCheckItemVO) => {
+  const actualQty = row.actualQty || 0
+  const bookQty = row.bookQty || 0
+  return actualQty - bookQty
+}
+
+const calculateDiff = (row: ProductCheckItemVO) => {
+  const diff = calculateDiffValue(row)
+  if (diff > 0) return `+${diff}`
+  return diff.toString()
+}
+
+const getDiffClass = (diffQty: number | undefined) => {
+  if (!diffQty) return ''
+  if (diffQty > 0) return 'text-success'
+  if (diffQty < 0) return 'text-danger'
+  return ''
+}
+
+const submitForm = async () => {
+  if (!formData.value.items || formData.value.items.length === 0) {
+    message.error('盘点明细不能为空')
+    return
+  }
+
+  for (let i = 0; i < formData.value.items.length; i++) {
+    const item = formData.value.items[i]
+    if (!item.productId) {
+      message.error(`第${i + 1}行产品不能为空`)
+      return
+    }
+  }
+
+  formLoading.value = true
+  try {
+    const submitData = {
+      ...formData.value,
+      checkDate: formData.value.checkDate
+    }
+
+    if (submitData.id) {
+      await updateProductCheck(submitData)
+      message.success('更新成功')
+    } else {
+      await createProductCheck(submitData)
+      message.success('新增成功')
+    }
+
+    dialogVisible.value = false
+    emit('success')
+  } catch (error) {
+    console.error('保存盘点失败:', error)
+    message.error('保存盘点失败')
+  } finally {
+    formLoading.value = false
+  }
+}
+
+defineExpose({ open })
+</script>
+
+<style scoped>
+.text-success {
+  color: var(--el-color-success);
+}
+.text-danger {
+  color: var(--el-color-danger);
+}
+</style>

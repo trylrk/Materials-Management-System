@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0052cc",
+                        "background-light": "#f8fafc",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "system-ui", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Public Sans', sans-serif;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            min-height: max(884px, 100dvh);
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display min-h-screen">
+<div class="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden">
+<!-- TopAppBar -->
+<div class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+<div class="flex items-center p-4 justify-between">
+<div class="text-slate-900 dark:text-slate-100 flex size-10 shrink-0 items-center justify-center cursor-pointer">
+<span class="material-symbols-outlined">arrow_back</span>
+</div>
+<h2 class="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight tracking-tight flex-1 text-center">材料库存</h2>
+<div class="flex w-10 items-center justify-end">
+<button class="flex items-center justify-center rounded-xl h-10 w-10 bg-transparent text-slate-900 dark:text-slate-100">
+<span class="material-symbols-outlined">search</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Inventory List -->
+<div class="p-4 space-y-4">
+<!-- Item Card 1 -->
+<div class="flex flex-col @container rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+<div class="p-4 flex flex-col gap-3">
+<div class="flex justify-between items-start">
+<div class="space-y-1">
+<h3 class="text-slate-900 dark:text-slate-100 text-base font-bold">冷轧板 1.5mm</h3>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary">主材</span>
+</div>
+</div>
+</div>
+<div class="space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px]">straighten</span>
+<span>规格：1500 * 3000 * 1.5mm</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-1 pt-3 border-t border-slate-100 dark:border-slate-800">
+<div class="text-slate-900 dark:text-slate-100 text-sm font-bold">
+                        数量：<span class="text-primary text-lg">500</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Item Card 2 -->
+<div class="flex flex-col @container rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+<div class="p-4 flex flex-col gap-3">
+<div class="flex justify-between items-start">
+<div class="space-y-1">
+<h3 class="text-slate-900 dark:text-slate-100 text-base font-bold">热轧卷管 Ø48</h3>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary">主材</span>
+</div>
+</div>
+</div>
+<div class="space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px]">straighten</span>
+<span>规格：DN48 * 3.5 / L=6000</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-1 pt-3 border-t border-slate-100 dark:border-slate-800">
+<div class="text-slate-900 dark:text-slate-100 text-sm font-bold">
+                        数量：<span class="text-primary text-lg">120</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Item Card 3 -->
+<div class="flex flex-col @container rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+<div class="p-4 flex flex-col gap-3">
+<div class="flex justify-between items-start">
+<div class="space-y-1">
+<h3 class="text-slate-900 dark:text-slate-100 text-base font-bold">不锈钢螺栓 M12</h3>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary">辅材</span>
+</div>
+</div>
+</div>
+<div class="space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px]">straighten</span>
+<span>规格：M12 * 45 / 304不锈钢</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-1 pt-3 border-t border-slate-100 dark:border-slate-800">
+<div class="text-slate-900 dark:text-slate-100 text-sm font-bold">
+                        数量：<span class="text-primary text-lg">2,400</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Item Card 4 -->
+<div class="flex flex-col @container rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden opacity-60">
+<div class="p-4 flex flex-col gap-3">
+<div class="flex justify-between items-start">
+<div class="space-y-1">
+<h3 class="text-slate-900 dark:text-slate-100 text-base font-bold text-slate-400">防锈漆 (灰色)</h3>
+<div class="flex flex-wrap gap-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-400">辅材</span>
+</div>
+</div>
+</div>
+<div class="space-y-1.5 text-xs text-slate-400">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px]">straighten</span>
+<span>规格：18L / 桶 / 快干型</span>
+</div>
+</div>
+<div class="flex items-center justify-between mt-1 pt-3 border-t border-slate-100 dark:border-slate-800">
+<div class="text-slate-400 text-sm font-bold">
+                        数量：<span class="text-lg">0</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="h-20 bg-transparent"></div>
+</div>
+</body></html>

@@ -1,0 +1,88 @@
+package cn.iocoder.yudao.module.wms.dal.mysql.reminder;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.wms.controller.admin.reminder.vo.WmsReminderPageReqVO;
+import cn.iocoder.yudao.module.wms.dal.dataobject.reminder.WmsReminderDO;
+import com.baomidou.mybatisplus.annotation.InterceptorIgnore;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 提醒 Mapper。
+ */
+@Mapper
+public interface WmsReminderMapper extends BaseMapperX<WmsReminderDO> {
+
+    /**
+     * 分页查询提醒。
+     *
+     * @param reqVO 分页请求
+     * @return 分页结果
+     */
+    default PageResult<WmsReminderDO> selectPage(WmsReminderPageReqVO reqVO) {
+        return selectPage(reqVO, new LambdaQueryWrapperX<WmsReminderDO>()
+                .likeIfPresent(WmsReminderDO::getContent, reqVO.getContent())
+                .betweenIfPresent(WmsReminderDO::getDeadlineTime, reqVO.getDeadlineTime())
+                .betweenIfPresent(WmsReminderDO::getCreateTime, reqVO.getCreateTime())
+                .orderByAsc(WmsReminderDO::getDeadlineTime)
+                .orderByDesc(WmsReminderDO::getId));
+    }
+
+    /**
+     * 查询未完成提醒列表，用于首页轮换。
+     *
+     * @param todayStart 今日开始时间
+     * @return 未完成提醒列表
+     */
+    default List<WmsReminderDO> selectUnfinishedList(LocalDateTime todayStart) {
+        return selectList(new LambdaQueryWrapperX<WmsReminderDO>()
+                .ge(WmsReminderDO::getDeadlineTime, todayStart)
+                .orderByAsc(WmsReminderDO::getDeadlineTime)
+                .orderByDesc(WmsReminderDO::getId));
+    }
+
+    /**
+     * 逻辑删除已经超过截止日期的提醒。
+     *
+     * @param tenantId   租户编号
+     * @param todayStart 今日开始时间
+     * @param now        当前时间
+     * @return 更新数量
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Update("""
+            UPDATE zn_wms_reminder
+            SET deleted = 1, update_time = #{now}
+            WHERE tenant_id = #{tenantId}
+              AND deleted = 0
+              AND deadline_time < #{todayStart}
+            """)
+    int markExpiredAsDeleted(@Param("tenantId") Long tenantId,
+                             @Param("todayStart") LocalDateTime todayStart,
+                             @Param("now") LocalDateTime now);
+
+    /**
+     * 统计已完成提醒数量。
+     *
+     * @param tenantId   租户编号
+     * @param todayStart 今日开始时间
+     * @return 已完成提醒数量
+     */
+    @InterceptorIgnore(tenantLine = "true")
+    @Select("""
+            SELECT COUNT(*)
+            FROM zn_wms_reminder
+            WHERE tenant_id = #{tenantId}
+              AND deleted = 1
+              AND deadline_time < #{todayStart}
+            """)
+    Long selectCompletedCount(@Param("tenantId") Long tenantId,
+                              @Param("todayStart") LocalDateTime todayStart);
+}

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1e40af", // Professional Blue Theme
+                        "background-light": "#f8fafc",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "system-ui", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<title>工具库查询</title>
+<style>
+        body {
+            min-height: max(884px, 100dvh);
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 transition-colors duration-200">
+<div class="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden">
+<!-- Header Section -->
+<header class="sticky top-0 z-10 flex flex-col bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+<div class="flex items-center p-4 justify-between">
+<div class="flex size-10 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+<span class="material-symbols-outlined text-slate-600 dark:text-slate-400">arrow_back</span>
+</div>
+<h2 class="text-slate-900 dark:text-white text-lg font-bold leading-tight tracking-tight flex-1 text-center">工具库查询</h2>
+<div class="flex w-10 items-center justify-end">
+<!-- Search and filter options removed as per request -->
+</div>
+</div>
+</header>
+<!-- Tool List -->
+<main class="flex-1 p-4 space-y-4">
+<!-- Tool Item 1 -->
+<div class="flex flex-col bg-white dark:bg-slate-900 rounded-xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex items-start gap-4">
+<div class="flex items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-900/30 text-primary shrink-0 size-14">
+<span class="material-symbols-outlined text-[32px]">handyman</span>
+</div>
+<div class="flex flex-1 flex-col">
+<div class="flex justify-between items-start">
+<p class="text-slate-900 dark:text-white text-base font-bold">手持电钻 (18V)</p>
+<!-- Status label removed -->
+</div>
+<div class="mt-3 flex items-center justify-between">
+<div class="flex gap-4">
+<div class="flex flex-col">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">总数</p>
+<p class="text-slate-900 dark:text-white font-semibold">10</p>
+</div>
+<div class="flex flex-col border-l border-slate-200 dark:border-slate-800 pl-4">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">已借出</p>
+<p class="text-primary font-semibold">3</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">剩余</p>
+<p class="text-slate-900 dark:text-white font-semibold">7</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Tool Item 2 -->
+<div class="flex flex-col bg-white dark:bg-slate-900 rounded-xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex items-start gap-4">
+<div class="flex items-center justify-center rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-500 shrink-0 size-14">
+<span class="material-symbols-outlined text-[32px]">stairs</span>
+</div>
+<div class="flex flex-1 flex-col">
+<div class="flex justify-between items-start">
+<p class="text-slate-900 dark:text-white text-base font-bold">人字梯 (2.5m)</p>
+<!-- Status label removed -->
+</div>
+<div class="mt-3 flex items-center justify-between">
+<div class="flex gap-4">
+<div class="flex flex-col">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">总数</p>
+<p class="text-slate-900 dark:text-white font-semibold">5</p>
+</div>
+<div class="flex flex-col border-l border-slate-200 dark:border-slate-800 pl-4">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">已借出</p>
+<p class="text-primary font-semibold">3</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">剩余</p>
+<p class="text-slate-900 dark:text-white font-semibold">2</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Tool Item 3 -->
+<div class="flex flex-col bg-white dark:bg-slate-900 rounded-xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex items-start gap-4">
+<div class="flex items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-900/30 text-primary shrink-0 size-14">
+<span class="material-symbols-outlined text-[32px]">straighten</span>
+</div>
+<div class="flex flex-1 flex-col">
+<div class="flex justify-between items-start">
+<p class="text-slate-900 dark:text-white text-base font-bold">激光测距仪</p>
+<!-- Status label removed -->
+</div>
+<div class="mt-3 flex items-center justify-between">
+<div class="flex gap-4">
+<div class="flex flex-col">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">总数</p>
+<p class="text-slate-900 dark:text-white font-semibold">8</p>
+</div>
+<div class="flex flex-col border-l border-slate-200 dark:border-slate-800 pl-4">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">已借出</p>
+<p class="text-primary font-semibold">1</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">剩余</p>
+<p class="text-slate-900 dark:text-white font-semibold">7</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Tool Item 4 -->
+<div class="flex flex-col bg-white dark:bg-slate-900 rounded-xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex items-start gap-4">
+<div class="flex items-center justify-center rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-500 shrink-0 size-14">
+<span class="material-symbols-outlined text-[32px]">architecture</span>
+</div>
+<div class="flex flex-1 flex-col">
+<div class="flex justify-between items-start">
+<p class="text-slate-900 dark:text-white text-base font-bold">数显卡尺 (150mm)</p>
+<!-- Status label removed -->
+</div>
+<div class="mt-3 flex items-center justify-between">
+<div class="flex gap-4">
+<div class="flex flex-col">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">总数</p>
+<p class="text-slate-900 dark:text-white font-semibold">12</p>
+</div>
+<div class="flex flex-col border-l border-slate-200 dark:border-slate-800 pl-4">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">已借出</p>
+<p class="text-primary font-semibold">12</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">剩余</p>
+<p class="text-red-500 font-bold">0</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Tool Item 5 -->
+<div class="flex flex-col bg-white dark:bg-slate-900 rounded-xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+<div class="flex items-start gap-4">
+<div class="flex items-center justify-center rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-400 shrink-0 size-14">
+<span class="material-symbols-outlined text-[32px]">construction</span>
+</div>
+<div class="flex flex-1 flex-col">
+<div class="flex justify-between items-start">
+<p class="text-slate-900 dark:text-white text-base font-bold">多功能扳手套装</p>
+<!-- Status label removed -->
+</div>
+<div class="mt-3 flex items-center justify-between">
+<div class="flex gap-4">
+<div class="flex flex-col">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">总数</p>
+<p class="text-slate-900 dark:text-white font-semibold">20</p>
+</div>
+<div class="flex flex-col border-l border-slate-200 dark:border-slate-800 pl-4">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">已借出</p>
+<p class="text-primary font-semibold">4</p>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<p class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">剩余</p>
+<p class="text-slate-900 dark:text-white font-semibold">16</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<div class="h-10"></div>
+</div>
+</body></html>

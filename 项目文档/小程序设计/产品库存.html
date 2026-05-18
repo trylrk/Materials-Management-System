@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0052cc",
+                        "background-light": "#f8fafc",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+<div class="flex items-center justify-between px-4 h-16">
+<div class="flex items-center gap-3">
+<button class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
+<span class="material-symbols-outlined text-slate-600 dark:text-slate-400">arrow_back</span>
+</button>
+<h1 class="text-xl font-bold tracking-tight">产品库存</h1>
+</div>
+<div class="flex items-center">
+<button class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
+<span class="material-symbols-outlined text-primary">search</span>
+</button>
+</div>
+</div>
+</header>
+<main class="p-4 space-y-4">
+<!-- Search Bar (Static) -->
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-slate-400 text-sm">search</span>
+</div>
+<input class="block w-full pl-10 pr-3 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl leading-5 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent sm:text-sm transition-all shadow-sm" placeholder="搜索产品名称、规格或项目" type="text"/>
+</div>
+<!-- Inventory List -->
+<div class="space-y-3">
+<!-- Product Card 1 -->
+<div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-slate-50">冷轧板 1.5mm</h3>
+<div class="flex flex-col items-end">
+<span class="text-xs text-slate-400 uppercase tracking-wider mb-1">总库存量</span>
+<span class="text-xl font-black text-primary">500</span>
+</div>
+</div>
+<div class="grid grid-cols-1 gap-2 border-t border-slate-50 dark:border-slate-800 pt-3">
+<div class="flex items-center gap-2 text-sm">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">straighten</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">规格:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium">1500 * 3000 * 1.5mm</span>
+</div>
+<div class="flex items-center gap-2 text-sm">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">apartment</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">所属项目:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium truncate">某某大厦建设项目</span>
+<span class="text-primary font-medium ml-1">（已分配：350）</span>
+</div>
+<div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 border-t border-dashed border-slate-100 dark:border-slate-800 pt-2 mt-1">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">inventory_2</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">未分配项目:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium">150</span>
+</div>
+</div>
+</div>
+<!-- Product Card 2 -->
+<div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-slate-50">镀锌管 Φ50</h3>
+<div class="flex flex-col items-end">
+<span class="text-xs text-slate-400 uppercase tracking-wider mb-1">总库存量</span>
+<span class="text-xl font-black text-primary">120</span>
+</div>
+</div>
+<div class="grid grid-cols-1 gap-2 border-t border-slate-50 dark:border-slate-800 pt-3">
+<div class="flex items-center gap-2 text-sm">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">straighten</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">规格:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium">6000mm * 2.0mm</span>
+</div>
+<div class="flex items-center gap-2 text-sm">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">apartment</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">所属项目:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium truncate">城市交通枢纽A区</span>
+<span class="text-primary font-medium ml-1">（已分配：80）</span>
+</div>
+<div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 border-t border-dashed border-slate-100 dark:border-slate-800 pt-2 mt-1">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">inventory_2</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">未分配项目:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium">40</span>
+</div>
+</div>
+</div>
+<!-- Product Card 3 -->
+<div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-slate-50">槽钢 10#</h3>
+<div class="flex flex-col items-end">
+<span class="text-xs text-slate-400 uppercase tracking-wider mb-1">总库存量</span>
+<span class="text-xl font-black text-primary">85</span>
+</div>
+</div>
+<div class="grid grid-cols-1 gap-2 border-t border-slate-50 dark:border-slate-800 pt-3">
+<div class="flex items-center gap-2 text-sm">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">straighten</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">规格:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium">100 * 48 * 5.3mm</span>
+</div>
+<div class="flex items-center gap-2 text-sm">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">apartment</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">所属项目:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium truncate">高新科技园二期</span>
+<span class="text-primary font-medium ml-1">（已分配：85）</span>
+</div>
+<div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 border-t border-dashed border-slate-100 dark:border-slate-800 pt-2 mt-1">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">inventory_2</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">未分配项目:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium">0</span>
+</div>
+</div>
+</div>
+<!-- Product Card 4 -->
+<div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-slate-50">不锈钢板 SUS304</h3>
+<div class="flex flex-col items-end">
+<span class="text-xs text-slate-400 uppercase tracking-wider mb-1">总库存量</span>
+<span class="text-xl font-black text-primary">210</span>
+</div>
+</div>
+<div class="grid grid-cols-1 gap-2 border-t border-slate-50 dark:border-slate-800 pt-3">
+<div class="flex items-center gap-2 text-sm">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">straighten</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">规格:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium">1219 * 2438 * 2.0mm</span>
+</div>
+<div class="flex items-center gap-2 text-sm">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">apartment</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">所属项目:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium truncate">医疗器械产业园</span>
+<span class="text-primary font-medium ml-1">（已分配：60）</span>
+</div>
+<div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400 border-t border-dashed border-slate-100 dark:border-slate-800 pt-2 mt-1">
+<span class="material-symbols-outlined text-slate-400 text-[18px]">inventory_2</span>
+<span class="text-slate-500 dark:text-slate-400 w-20 shrink-0">未分配项目:</span>
+<span class="text-slate-700 dark:text-slate-200 font-medium">150</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Spacer for end of content -->
+<div class="h-8"></div>
+</main>
+<!-- Floating Action Button for Adding Product (Optional UX enhancement) -->
+<div class="fixed bottom-6 right-6">
+<button class="bg-primary text-white size-14 rounded-full flex items-center justify-center shadow-lg hover:bg-primary/90 transition-all active:scale-95">
+<span class="material-symbols-outlined text-2xl">add</span>
+</button>
+</div>
+</body></html>

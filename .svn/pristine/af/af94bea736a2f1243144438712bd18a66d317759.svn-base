@@ -1,0 +1,246 @@
+
+
+-- =========================
+-- 产品盘点菜单和权限配置
+-- =========================
+
+BEGIN;
+
+-- 获取产品库管理父菜单ID（如果不存在则获取物资管理顶级菜单）
+SELECT @product_library_menu_id := COALESCE(
+    (SELECT id FROM `system_menu` WHERE `name` = '产品库管理' AND `type` = 1 AND `deleted` = b'0' ORDER BY `id` DESC LIMIT 1),
+    (SELECT id FROM `system_menu` WHERE `name` = '物资管理' AND `parent_id` = 0 AND `deleted` = b'0' ORDER BY `id` DESC LIMIT 1)
+);
+
+-- 1. 创建"产品盘点"菜单（在产品库管理下，和产品列表同级）
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点', 'wms:productCheck:list', 2, 2, @product_library_menu_id, 'productCheck', 'ep:document-checked', 'wms/productCheck/index', 'WmsProductCheck', 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:list' AND `deleted` = b'0')
+AND @product_library_menu_id IS NOT NULL;
+
+-- 获取产品盘点菜单ID
+SELECT @product_check_menu_id := COALESCE(
+    (SELECT id FROM `system_menu` WHERE `permission` = 'wms:productCheck:list' AND `deleted` = b'0' ORDER BY `id` DESC LIMIT 1),
+    0
+);
+
+-- 2. 添加产品盘点按钮权限
+-- 查询按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点查询', 'wms:productCheck:query', 3, 1, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:query' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 新增按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点新增', 'wms:productCheck:create', 3, 2, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:create' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 修改按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点修改', 'wms:productCheck:update', 3, 3, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:update' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 删除按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点删除', 'wms:productCheck:delete', 3, 4, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:delete' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 导出按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点导出', 'wms:productCheck:export', 3, 5, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:export' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 确认按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点确认', 'wms:productCheck:confirm', 3, 6, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:confirm' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 作废按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点作废', 'wms:productCheck:cancel', 3, 7, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:cancel' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+COMMIT;
+
+-- 3. 为超级管理员角色分配产品盘点权限
+BEGIN;
+SELECT @admin_role_id := id FROM `system_role` WHERE `code` = 'super_admin' AND `deleted` = b'0' LIMIT 1;
+
+INSERT IGNORE INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT @admin_role_id, `id`, 'admin', NOW(), 'admin', NOW(), b'0', 1
+FROM `system_menu` 
+WHERE `deleted` = b'0'
+AND `permission` LIKE 'wms:productCheck:%';
+
+COMMIT;
+-- =========================
+
+
+
+-- =========================
+-- 产品盘点菜单和权限配置
+-- =========================
+
+BEGIN;
+
+-- 获取物资管理顶级菜单ID
+SELECT @wms_menu_id := COALESCE(
+    (SELECT id FROM `system_menu` WHERE `name` = '物资管理' AND `parent_id` = 0 AND `deleted` = b'0' ORDER BY `id` DESC LIMIT 1),
+    0
+);
+
+-- 1. 创建"产品盘点"菜单（与产品库管理，出库申请管理同级别）
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点', 'wms:productCheck:list', 2, 5, @wms_menu_id, 'productCheck', 'ep:document-checked', 'wms/productCheck/index', 'WmsProductCheck', 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:list' AND `deleted` = b'0')
+AND @wms_menu_id > 0;
+
+-- 获取产品盘点菜单ID
+SELECT @product_check_menu_id := COALESCE(
+    (SELECT id FROM `system_menu` WHERE `permission` = 'wms:productCheck:list' AND `deleted` = b'0' ORDER BY `id` DESC LIMIT 1),
+    0
+);
+
+-- 2. 添加产品盘点按钮权限
+-- 查询按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点查询', 'wms:productCheck:query', 3, 1, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:query' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 新增按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点新增', 'wms:productCheck:create', 3, 2, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:create' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 修改按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点修改', 'wms:productCheck:update', 3, 3, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:update' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 删除按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点删除', 'wms:productCheck:delete', 3, 4, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:delete' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 导出按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点导出', 'wms:productCheck:export', 3, 5, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:export' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 确认按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点确认', 'wms:productCheck:confirm', 3, 6, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:confirm' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 作废按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+SELECT '产品盘点作废', 'wms:productCheck:cancel', 3, 7, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0' 
+WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:cancel' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+COMMIT;
+
+-- 3. 为超级管理员角色分配产品盘点权限
+BEGIN;
+SELECT @admin_role_id := id FROM `system_role` WHERE `code` = 'super_admin' AND `deleted` = b'0' LIMIT 1;
+
+INSERT IGNORE INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT @admin_role_id, `id`, 'admin', NOW(), 'admin', NOW(), b'0', 1
+FROM `system_menu` 
+WHERE `deleted` = b'0'
+AND `permission` LIKE 'wms:productCheck:%';
+
+COMMIT;
+
+
+BEGIN;
+
+-- 获取物资管理顶级菜单ID
+SELECT @wms_menu_id := COALESCE(
+    (SELECT id FROM `system_menu` WHERE `name` = '物资管理' AND `parent_id` = 0 AND `deleted` = b'0' ORDER BY `id` DESC LIMIT 1),
+    0
+);
+
+-- 1. 创建"产品盘点"菜单（与产品库管理，出库申请管理同级别）
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT '产品盘点', 'wms:productCheck:list', 2, 5, @wms_menu_id, 'productCheck', 'ep:document-checked', 'wms/productCheck/index', 'WmsProductCheck', 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0'
+    WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:list' AND `deleted` = b'0')
+AND @wms_menu_id > 0;
+
+-- 获取产品盘点菜单ID
+SELECT @product_check_menu_id := COALESCE(
+    (SELECT id FROM `system_menu` WHERE `permission` = 'wms:productCheck:list' AND `deleted` = b'0' ORDER BY `id` DESC LIMIT 1),
+    0
+);
+
+-- 2. 添加产品盘点按钮权限
+-- 查询按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT '产品盘点查询', 'wms:productCheck:query', 3, 1, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0'
+    WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:query' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 新增按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT '产品盘点新增', 'wms:productCheck:create', 3, 2, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0'
+    WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:create' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 修改按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT '产品盘点修改', 'wms:productCheck:update', 3, 3, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0'
+    WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:update' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 删除按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT '产品盘点删除', 'wms:productCheck:delete', 3, 4, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0'
+    WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:delete' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 导出按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT '产品盘点导出', 'wms:productCheck:export', 3, 5, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0'
+    WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:export' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 确认按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT '产品盘点确认', 'wms:productCheck:confirm', 3, 6, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0'
+    WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:confirm' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+-- 作废按钮
+INSERT INTO `system_menu` (`name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`)
+SELECT '产品盘点作废', 'wms:productCheck:cancel', 3, 7, @product_check_menu_id, '', '#', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0'
+    WHERE NOT EXISTS (SELECT 1 FROM `system_menu` WHERE `permission` = 'wms:productCheck:cancel' AND `deleted` = b'0')
+AND @product_check_menu_id > 0;
+
+COMMIT;
+
+-- 3. 为超级管理员角色分配产品盘点权限
+BEGIN;
+SELECT @admin_role_id := id FROM `system_role` WHERE `code` = 'super_admin' AND `deleted` = b'0' LIMIT 1;
+
+INSERT IGNORE INTO `system_role_menu` (`role_id`, `menu_id`, `creator`, `create_time`, `updater`, `update_time`, `deleted`, `tenant_id`)
+SELECT @admin_role_id, `id`, 'admin', NOW(), 'admin', NOW(), b'0', 1
+FROM `system_menu`
+WHERE `deleted` = b'0'
+  AND `permission` LIKE 'wms:productCheck:%';
+
+COMMIT;
+
+

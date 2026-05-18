@@ -1,0 +1,293 @@
+@charset "UTF-8";
+/**
+ * uni-app内置的常用样式变量
+ */
+/* 行为相关颜色 */
+/* 文字基本颜色 */
+/* 背景颜色 */
+/* 边框颜色 */
+/* 尺寸变量 */
+/* 文字尺寸 */
+/* 图片尺寸 */
+/* Border Radius */
+/* 水平间距 */
+/* 垂直间距 */
+/* 透明度 */
+/* 文章场景相关 */
+.page-container.data-v-fbf3a276 {
+  min-height: 100vh;
+  background-color: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+}
+.nav-header.data-v-fbf3a276 {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.status-bar.data-v-fbf3a276 {
+  height: 25px;
+  width: 100%;
+}
+.nav-bar.data-v-fbf3a276 {
+  padding: 28rpx 36rpx 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nav-arrow.data-v-fbf3a276 {
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nav-arrow-hover.data-v-fbf3a276 {
+  opacity: 0.7;
+}
+.arrow-text.data-v-fbf3a276 {
+  font-size: 52rpx;
+  font-weight: 300;
+  color: #ffffff;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+.nav-title.data-v-fbf3a276 {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+.nav-placeholder.data-v-fbf3a276 {
+  width: 72rpx;
+}
+.header-wave.data-v-fbf3a276 {
+  height: 24rpx;
+  position: relative;
+  overflow: hidden;
+}
+.wave-fill.data-v-fbf3a276 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48rpx;
+  background-color: #f1f5f9;
+  border-radius: 50% 50% 0 0;
+}
+.scroll-body.data-v-fbf3a276 {
+  flex: 1;
+  height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.content.data-v-fbf3a276 {
+  padding: 24rpx 28rpx 100rpx;
+}
+.info-card.data-v-fbf3a276 {
+  background-color: #ffffff;
+  border-radius: 16rpx;
+  margin-bottom: 30rpx;
+  overflow: hidden;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+.info-card .card-header.data-v-fbf3a276 {
+  padding: 30rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.info-card .card-header .card-title.data-v-fbf3a276 {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #0f172a;
+}
+.info-card .card-header .card-subtitle.data-v-fbf3a276 {
+  font-size: 26rpx;
+  color: #64748b;
+  background-color: #f1f5f9;
+  padding: 8rpx 16rpx;
+  border-radius: 8rpx;
+}
+.info-card .card-body.data-v-fbf3a276 {
+  padding: 20rpx 30rpx 30rpx;
+}
+.info-row.data-v-fbf3a276 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f8fafc;
+}
+.info-row.data-v-fbf3a276:last-child {
+  border-bottom: none;
+}
+.info-row .info-label.data-v-fbf3a276 {
+  font-size: 28rpx;
+  color: #64748b;
+  flex-shrink: 0;
+}
+.info-row .info-value.data-v-fbf3a276 {
+  font-size: 28rpx;
+  color: #0f172a;
+  text-align: right;
+  flex: 1;
+  margin-left: 20rpx;
+  word-break: break-all;
+}
+.info-row .info-value.total-amount.data-v-fbf3a276 {
+  color: #ef4444;
+  font-weight: 600;
+  font-size: 32rpx;
+}
+.type-badge.data-v-fbf3a276 {
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+}
+.type-badge .type-text.data-v-fbf3a276 {
+  color: #ffffff;
+}
+.type-badge.type-purchase.data-v-fbf3a276 {
+  background-color: #3b82f6;
+}
+.type-badge.type-production.data-v-fbf3a276 {
+  background-color: #10b981;
+}
+.type-badge.type-return.data-v-fbf3a276 {
+  background-color: #f59e0b;
+}
+.status-badge.data-v-fbf3a276 {
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+}
+.status-badge .status-text.data-v-fbf3a276 {
+  color: #ffffff;
+}
+.status-badge.status-pending.data-v-fbf3a276 {
+  background-color: #f59e0b;
+}
+.status-badge.status-confirmed.data-v-fbf3a276 {
+  background-color: #10b981;
+}
+.status-badge.status-cancelled.data-v-fbf3a276 {
+  background-color: #ef4444;
+}
+.item-list .item-row.data-v-fbf3a276 {
+  padding: 20rpx;
+  background-color: #f8fafc;
+  border-radius: 12rpx;
+  margin-bottom: 20rpx;
+}
+.item-list .item-row.data-v-fbf3a276:last-child {
+  margin-bottom: 0;
+}
+.item-list .item-row .item-header.data-v-fbf3a276 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.item-list .item-row .item-header .item-title.data-v-fbf3a276 {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #0f172a;
+}
+.item-list .item-row .item-header .item-qty.data-v-fbf3a276 {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #2563eb;
+}
+.item-list .item-row .item-detail.data-v-fbf3a276 {
+  margin-top: 12rpx;
+}
+.item-list .item-row .item-detail .detail-label.data-v-fbf3a276 {
+  font-size: 24rpx;
+  color: #64748b;
+}
+.item-list .item-row .item-detail .detail-value.data-v-fbf3a276 {
+  font-size: 24rpx;
+  color: #475569;
+}
+.item-list .item-row .item-project.data-v-fbf3a276 {
+  margin-top: 12rpx;
+  display: flex;
+  align-items: center;
+}
+.item-list .item-row .item-project .project-label.data-v-fbf3a276 {
+  font-size: 24rpx;
+  color: #64748b;
+}
+.item-list .item-row .item-project .project-value.data-v-fbf3a276 {
+  font-size: 24rpx;
+  color: #059669;
+  font-weight: 500;
+}
+.item-specs.data-v-fbf3a276 {
+  margin-top: 10rpx;
+}
+.item-specs .spec-text.data-v-fbf3a276 {
+  font-size: 24rpx;
+  color: #64748b;
+}
+.item-price.data-v-fbf3a276 {
+  margin-top: 10rpx;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.item-price .price-label.data-v-fbf3a276 {
+  font-size: 24rpx;
+  color: #64748b;
+}
+.item-price .price-value.data-v-fbf3a276 {
+  font-size: 26rpx;
+  color: #ef4444;
+  font-weight: 500;
+}
+.item-price .price-total.data-v-fbf3a276 {
+  font-size: 24rpx;
+  color: #64748b;
+  margin-left: 12rpx;
+}
+.empty-items.data-v-fbf3a276 {
+  background-color: #ffffff;
+  border-radius: 16rpx;
+  padding: 60rpx 30rpx;
+  text-align: center;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+.empty-items .empty-text.data-v-fbf3a276 {
+  font-size: 28rpx;
+  color: #94a3b8;
+}
+.loading-state.data-v-fbf3a276 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 60vh;
+}
+.loading-state .loading-text.data-v-fbf3a276 {
+  font-size: 28rpx;
+  color: #64748b;
+}
+.edit-btn.data-v-fbf3a276 {
+  position: fixed;
+  right: 30rpx;
+  bottom: 60rpx;
+  display: flex;
+  align-items: center;
+  padding: 24rpx 40rpx;
+  background-color: #2563eb;
+  border-radius: 50rpx;
+  box-shadow: 0 4rpx 20rpx rgba(37, 99, 235, 0.4);
+}
+.edit-btn .edit-text.data-v-fbf3a276 {
+  margin-left: 12rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #ffffff;
+}

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#2563eb",
+                        "background-light": "#f8fafc",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<title>材料入库列表</title>
+<style>
+        body {
+            min-height: max(884px, 100dvh);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased">
+<div class="relative flex min-h-screen w-full flex-col max-w-md mx-auto bg-background-light dark:bg-background-dark shadow-xl">
+<!-- Header -->
+<header class="sticky top-0 z-10 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+<div class="flex items-center p-4 justify-between">
+<div class="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
+<span class="material-symbols-outlined">arrow_back</span>
+</div>
+<h1 class="text-lg font-bold flex-1 text-center text-slate-900 dark:text-white">材料入库列表</h1>
+<div class="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-slate-600 dark:text-slate-400">
+<span class="material-symbols-outlined">filter_list</span>
+</div>
+</div>
+<!-- Search Bar -->
+<div class="px-4 pb-4">
+<label class="relative flex items-center w-full">
+<span class="material-symbols-outlined absolute left-3 text-slate-400">search</span>
+<input class="w-full h-11 pl-10 pr-4 rounded-xl border-none bg-slate-100 dark:bg-slate-800 focus:ring-2 focus:ring-primary/50 text-sm placeholder:text-slate-400 transition-all" placeholder="搜索材料入库单号、材料明细" type="text"/>
+</label>
+</div>
+</header>
+<!-- List Content -->
+<main class="flex-1 p-4 space-y-4">
+<!-- Record Card 1 -->
+<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 transition-all active:scale-[0.98]">
+<div class="flex flex-col gap-3">
+<div class="flex justify-between items-start">
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">材料入库单号</span>
+<h3 class="font-bold text-slate-900 dark:text-slate-100">M-IN20231024001</h3>
+</div>
+</div>
+<div>
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1 block">材料明细</span>
+<p class="text-sm text-slate-600 dark:text-slate-300 leading-snug">冷轧板 1.5mm, 不锈钢管 Φ20, 镀锌方管 40x40</p>
+</div>
+<div class="flex justify-between items-center pt-2 border-t border-slate-50 dark:border-slate-800/50">
+<div class="flex items-center gap-1.5 text-slate-400">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="text-[11px] font-medium">2023-10-24 14:30</span>
+</div>
+<div class="flex items-center text-primary">
+<span class="text-xs font-semibold">查看详情</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Record Card 2 -->
+<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 transition-all active:scale-[0.98]">
+<div class="flex flex-col gap-3">
+<div class="flex justify-between items-start">
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">材料入库单号</span>
+<h3 class="font-bold text-slate-900 dark:text-slate-100">M-IN20231024002</h3>
+</div>
+</div>
+<div>
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1 block">材料明细</span>
+<p class="text-sm text-slate-600 dark:text-slate-300 leading-snug">内六角螺栓 M8x30, 尼龙防松螺母 M8, 平垫片 M8</p>
+</div>
+<div class="flex justify-between items-center pt-2 border-t border-slate-50 dark:border-slate-800/50">
+<div class="flex items-center gap-1.5 text-slate-400">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="text-[11px] font-medium">2023-10-24 10:15</span>
+</div>
+<div class="flex items-center text-primary">
+<span class="text-xs font-semibold">查看详情</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Record Card 3 -->
+<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 transition-all active:scale-[0.98]">
+<div class="flex flex-col gap-3">
+<div class="flex justify-between items-start">
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">材料入库单号</span>
+<h3 class="font-bold text-slate-900 dark:text-slate-100">M-IN20231023005</h3>
+</div>
+</div>
+<div>
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1 block">材料明细</span>
+<p class="text-sm text-slate-600 dark:text-slate-300 leading-snug">环氧树脂粉末, 固化剂 B-12, 稀释剂 T-100</p>
+</div>
+<div class="flex justify-between items-center pt-2 border-t border-slate-50 dark:border-slate-800/50">
+<div class="flex items-center gap-1.5 text-slate-400">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="text-[11px] font-medium">2023-10-23 16:45</span>
+</div>
+<div class="flex items-center text-primary">
+<span class="text-xs font-semibold">查看详情</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Record Card 4 -->
+<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-100 dark:border-slate-800 transition-all active:scale-[0.98]">
+<div class="flex flex-col gap-3">
+<div class="flex justify-between items-start">
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5">材料入库单号</span>
+<h3 class="font-bold text-slate-900 dark:text-slate-100">M-IN20231023012</h3>
+</div>
+</div>
+<div>
+<span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1 block">材料明细</span>
+<p class="text-sm text-slate-600 dark:text-slate-300 leading-snug">铝合金锭 ADC12, 脱模剂, 坩埚内衬材料</p>
+</div>
+<div class="flex justify-between items-center pt-2 border-t border-slate-50 dark:border-slate-800/50">
+<div class="flex items-center gap-1.5 text-slate-400">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="text-[11px] font-medium">2023-10-23 09:00</span>
+</div>
+<div class="flex items-center text-primary">
+<span class="text-xs font-semibold">查看详情</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Floating Action Button -->
+<div class="fixed bottom-10 right-6 z-20">
+<button class="flex h-14 w-14 items-center justify-center rounded-full text-white shadow-xl hover:scale-110 transition-transform bg-primary shadow-primary/40 active:scale-95">
+<span class="material-symbols-outlined text-3xl">add</span>
+</button>
+</div>
+</div>
+</body></html>

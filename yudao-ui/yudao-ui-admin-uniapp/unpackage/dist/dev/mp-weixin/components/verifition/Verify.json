@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "verify-slide": "/components/verifition/verifySlider/verifySlider",
+    "verify-point": "/components/verifition/verifyPoint/verifyPoint"
+  }
+}

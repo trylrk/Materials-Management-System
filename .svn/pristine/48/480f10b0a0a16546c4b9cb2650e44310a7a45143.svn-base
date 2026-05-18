@@ -1,0 +1,85 @@
+package cn.iocoder.yudao.module.wms.service.reminder;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.wms.controller.admin.reminder.vo.WmsReminderPageReqVO;
+import cn.iocoder.yudao.module.wms.controller.admin.reminder.vo.WmsReminderSaveReqVO;
+import cn.iocoder.yudao.module.wms.dal.dataobject.reminder.WmsReminderDO;
+import cn.iocoder.yudao.module.wms.dal.mysql.reminder.WmsReminderMapper;
+import jakarta.annotation.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+
+
+/**
+ * Reminder service implementation.
+ */
+@Service
+public class WmsReminderServiceImpl implements WmsReminderService {
+
+    @Resource
+    private WmsReminderMapper reminderMapper;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long createReminder(WmsReminderSaveReqVO createReqVO) {
+        validateAdvanceDays(createReqVO.getAdvanceDays());
+
+        WmsReminderDO reminder = BeanUtils.toBean(createReqVO, WmsReminderDO.class);
+        reminderMapper.insert(reminder);
+        return reminder.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateReminder(WmsReminderSaveReqVO updateReqVO) {
+        validateReminderExists(updateReqVO.getId());
+        validateAdvanceDays(updateReqVO.getAdvanceDays());
+
+        WmsReminderDO updateObj = BeanUtils.toBean(updateReqVO, WmsReminderDO.class);
+        reminderMapper.updateById(updateObj);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteReminder(Long id) {
+        validateReminderExists(id);
+        reminderMapper.deleteById(id);
+    }
+
+    @Override
+    public WmsReminderDO getReminder(Long id) {
+        return reminderMapper.selectById(id);
+    }
+
+    @Override
+    public PageResult<WmsReminderDO> getReminderPage(WmsReminderPageReqVO pageReqVO) {
+        return reminderMapper.selectPage(pageReqVO);
+    }
+
+    /**
+     * Validate that the reminder exists.
+     *
+     * @param id reminder id
+     */
+    private void validateReminderExists(Long id) {
+        WmsReminderDO reminder = reminderMapper.selectById(id);
+        if (reminder == null) {
+//            throw exception(REMINDER_NOT_EXISTS);
+        }
+    }
+
+    /**
+     * Validate advance days value.
+     *
+     * @param advanceDays days in advance
+     */
+    private void validateAdvanceDays(Integer advanceDays) {
+        if (advanceDays != null && advanceDays < 0) {
+//            throw exception(REMINDER_ADVANCE_DAYS_INVALID);
+        }
+    }
+
+}

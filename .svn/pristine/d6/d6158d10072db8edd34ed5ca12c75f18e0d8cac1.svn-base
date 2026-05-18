@@ -1,0 +1,466 @@
+<template>
+  <view class="container">
+    <!-- 顶部导航栏 -->
+    <view class="header">
+      <view class="header-inner">
+        <view class="back-btn" @click="goBack">
+          <uni-icons type="left" size="20" color="#0f172a"></uni-icons>
+        </view>
+        <text class="header-title">材料库存</text>
+        <view class="search-btn" @click="toggleSearch">
+          <uni-icons type="search" size="20" color="#0f172a"></uni-icons>
+        </view>
+      </view>
+
+      <!-- 搜索栏（展开时显示） -->
+      <view class="search-bar" v-if="showSearch">
+        <view class="search-icon-wrap">
+          <uni-icons type="search" size="16" color="#94a3b8"></uni-icons>
+        </view>
+        <input
+          class="search-input"
+          v-model="searchQuery"
+          placeholder="搜索材料名称"
+          placeholder-class="search-placeholder"
+          @confirm="handleSearch"
+          focus
+        />
+        <view class="search-cancel" @click="cancelSearch">
+          <text class="cancel-text">取消</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 材料列表 -->
+    <scroll-view
+      class="list-container"
+      scroll-y
+      @scrolltolower="loadMore"
+      :refresher-enabled="true"
+      @refresherrefresh="onRefresh"
+      :refresher-triggered="isRefreshing"
+    >
+      <view
+        class="material-card"
+        :class="{ 'card-zero-stock': item.stockQty === 0 || item.stockQty === '0.000' }"
+        v-for="item in materialList"
+        :key="item.id"
+      >
+        <!-- 卡片上部：名称 + 类型标签 + 规格 -->
+        <view class="card-top">
+          <view class="card-info">
+            <text class="material-name" :class="{ 'name-muted': isZeroStock(item) }">{{ item.name }}</text>
+            <view class="tag-row">
+              <view
+                class="type-tag"
+                :class="item.materialType === 1 ? 'tag-primary' : 'tag-muted'"
+              >
+                <text class="tag-text">{{ item.materialType === 1 ? '主材' : '辅材' }}</text>
+              </view>
+            </view>
+            <view class="spec-row" v-if="hasSpec(item)">
+              <uni-icons type="bars" size="14" :color="isZeroStock(item) ? '#cbd5e1' : '#94a3b8'"></uni-icons>
+              <text class="spec-text" :class="{ 'spec-muted': isZeroStock(item) }">规格：{{ formatSpec(item) }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 分割线 -->
+        <view class="card-divider"></view>
+
+        <!-- 卡片下部：库存数量 -->
+        <view class="card-bottom">
+          <text class="qty-label" :class="{ 'qty-label-muted': isZeroStock(item) }">数量：</text>
+          <text class="qty-value" :class="isZeroStock(item) ? 'qty-zero' : 'qty-normal'">{{ formatStockDisplay(item.stockQty) }}</text>
+        </view>
+      </view>
+
+      <!-- 空状态 -->
+      <view class="empty-state" v-if="!loading && materialList.length === 0">
+        <text class="empty-text">暂无材料数据</text>
+      </view>
+
+      <!-- 加载更多 -->
+      <view class="loading-more" v-if="materialList.length > 0">
+        <text class="loading-text" v-if="loading">加载中...</text>
+        <text class="loading-text" v-else-if="noMore">没有更多了</text>
+      </view>
+
+      <!-- 底部占位 -->
+      <view class="bottom-space"></view>
+    </scroll-view>
+  </view>
+</template>
+
+<script>
+import { getMaterialPage } from '@/api/wms/material'
+import { hasPerm } from '@/utils/permission'
+import PERM from '@/utils/perm'
+
+export default {
+  data() {
+    return {
+      showSearch: false,
+      searchQuery: '',
+      materialList: [],
+      loading: false,
+      isRefreshing: false,
+      noMore: false,
+      pageNo: 1,
+      pageSize: 10,
+      total: 0
+    }
+  },
+  onLoad() {
+    this.loadData()
+  },
+  methods: {
+    goBack() {
+      console.log('[DEBUG] goBack triggered')
+      const pages = getCurrentPages()
+      if (pages.length > 1) {
+        uni.navigateBack()
+      } else {
+        // 如果没有历史记录，则强制返回首页
+        uni.reLaunch({
+          url: '/pages/index'
+        })
+      }
+    },
+
+    toggleSearch() {
+      this.showSearch = !this.showSearch
+      if (!this.showSearch && this.searchQuery) {
+        this.searchQuery = ''
+        this.handleSearch()
+      }
+    },
+
+    cancelSearch() {
+      this.showSearch = false
+      if (this.searchQuery) {
+        this.searchQuery = ''
+        this.handleSearch()
+      }
+    },
+
+    hasSpec(item) {
+      return item.spec1 || item.spec2 || item.spec3
+    },
+
+    formatSpec(item) {
+      const specs = []
+      if (item.spec1) specs.push(item.spec1)
+      if (item.spec2) specs.push(item.spec2)
+      if (item.spec3) specs.push(item.spec3)
+      return specs.length > 0 ? specs.join(' * ') : '-'
+    },
+
+    isZeroStock(item) {
+      return !item.stockQty || Number(item.stockQty) === 0
+    },
+
+    formatStockDisplay(value) {
+      if (value === null || value === undefined) return '0'
+      const num = Number(value)
+      if (isNaN(num)) return '0'
+      // 整数显示不带小数点，小数保留实际精度（最多3位）
+      if (Number.isInteger(num)) return num.toLocaleString()
+      return parseFloat(num.toFixed(3)).toLocaleString()
+    },
+
+    async loadData() {
+      if (this.loading) return
+      this.loading = true
+
+      try {
+        const params = {
+          pageNo: this.pageNo,
+          pageSize: this.pageSize,
+          status: 1
+        }
+        if (this.searchQuery) {
+          params.name = this.searchQuery
+        }
+
+        const res = await getMaterialPage(params)
+        const data = res.data || res || {}
+        const list = data.list || data.rows || []
+
+        if (this.pageNo === 1) {
+          this.materialList = list
+        } else {
+          this.materialList = this.materialList.concat(list)
+        }
+
+        this.total = data.total || 0
+        this.noMore = this.materialList.length >= this.total
+      } catch (error) {
+        console.error('加载材料列表失败:', error)
+        uni.showToast({
+          title: '加载失败',
+          icon: 'none'
+        })
+      } finally {
+        this.loading = false
+        this.isRefreshing = false
+      }
+    },
+
+    handleSearch() {
+      this.pageNo = 1
+      this.loadData()
+    },
+
+    onRefresh() {
+      this.isRefreshing = true
+      this.pageNo = 1
+      this.loadData()
+    },
+
+    loadMore() {
+      if (this.noMore || this.loading) return
+      this.pageNo++
+      this.loadData()
+    }
+  }
+}
+</script>
+
+<style scoped>
+.container {
+  min-height: 100vh;
+  background-color: #f8fafc;
+}
+
+/* 顶部导航栏 */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: rgba(248, 250, 252, 0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+}
+
+.back-btn,
+.search-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.header-title {
+  flex: 1;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.5px;
+}
+
+/* 搜索栏 */
+.search-bar {
+  display: flex;
+  align-items: center;
+  margin: 0 16px 12px;
+  background-color: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.search-icon-wrap {
+  padding-left: 12px;
+}
+
+.search-input {
+  flex: 1;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.search-placeholder {
+  color: #94a3b8;
+}
+
+.search-cancel {
+  padding: 0 14px;
+}
+
+.cancel-text {
+  font-size: 14px;
+  color: #0052cc;
+  font-weight: 500;
+}
+
+/* 列表容器 */
+.list-container {
+  height: calc(100vh - 120px);
+  padding: 16px;
+}
+
+/* 材料卡片 */
+.material-card {
+  background-color: #fff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.card-zero-stock {
+  opacity: 0.6;
+}
+
+.card-top {
+  padding: 16px 16px 12px;
+}
+
+.card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.material-name {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+.name-muted {
+  color: #64748b;
+}
+
+/* 类型标签 */
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.type-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.tag-primary {
+  background-color: #dbeafe;
+}
+
+.tag-primary .tag-text {
+  color: #1d4ed8;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.tag-muted {
+  background-color: #f1f5f9;
+}
+
+.tag-muted .tag-text {
+  color: #1e293b;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+/* 规格行 */
+.spec-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.spec-text {
+  font-size: 24rpx;
+  color: #64748b;
+}
+
+.spec-muted {
+  color: #94a3b8;
+}
+
+/* 分割线 */
+.card-divider {
+  height: 1px;
+  background-color: #f1f5f9;
+  margin: 0 16px;
+}
+
+/* 卡片底部：数量 */
+.card-bottom {
+  padding: 12px 16px 14px;
+  display: flex;
+  align-items: baseline;
+}
+
+.qty-label {
+  font-size: 24rpx;
+  font-weight: normal;
+  color: #94a3b8;
+}
+
+.qty-label-muted {
+  color: #cbd5e1;
+}
+
+.qty-value {
+  font-size: 28rpx;
+  font-weight: 500;
+  margin-left: 8rpx;
+}
+
+.qty-normal {
+  color: #334155;
+}
+
+.qty-zero {
+  color: #94a3b8;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 0;
+}
+
+.empty-text {
+  font-size: 14px;
+  color: #94a3b8;
+}
+
+/* 加载更多 */
+.loading-more {
+  text-align: center;
+  padding: 16px 0;
+}
+
+.loading-text {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* 底部占位 */
+.bottom-space {
+  height: 40px;
+}
+</style>

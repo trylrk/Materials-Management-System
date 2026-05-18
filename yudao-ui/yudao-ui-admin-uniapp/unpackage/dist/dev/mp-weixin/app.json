@@ -1,0 +1,80 @@
+{
+  "pages": [
+    "pages/index",
+    "pages/login",
+    "pages/work/index",
+    "pages/mine/index",
+    "pages/mine/avatar/index",
+    "pages/mine/info/index",
+    "pages/mine/info/edit",
+    "pages/mine/pwd/index",
+    "pages/mine/setting/index",
+    "pages/mine/help/index",
+    "pages/mine/about/index",
+    "pages/common/webview/index",
+    "pages/common/textview/index",
+    "pages/project/allProject",
+    "pages/project/MyProject",
+    "pages/project/form",
+    "pages/project/list",
+    "pages/productOut/form",
+    "pages/productOut/list",
+    "pages/projectOut/index",
+    "pages/projectOut/form",
+    "pages/projectOut/detail",
+    "pages/projectOut/projectDetail",
+    "pages/productIn/form",
+    "pages/productIn/list",
+    "pages/productIn/detail",
+    "pages/product/stock",
+    "pages/product/create",
+    "pages/product/detail",
+    "pages/product/bom",
+    "pages/productCheck/list",
+    "pages/productCheck/form",
+    "pages/material/stock",
+    "pages/materialIn/index",
+    "pages/materialIn/detail",
+    "pages/materialIn/form",
+    "pages/materialOut/index",
+    "pages/materialOut/detail",
+    "pages/materialOut/form",
+    "pages/materialCheck/index",
+    "pages/materialCheck/detail",
+    "pages/materialCheck/form",
+    "pages/tool/list",
+    "pages/tool/borrow",
+    "pages/tool/return",
+    "pages/tool/returnForm",
+    "pages/tool/toolForm",
+    "pages/Remind/Remind",
+    "pages/Remind/form"
+  ],
+  "subPackages": [],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "RuoYi",
+    "navigationBarBackgroundColor": "#FFFFFF"
+  },
+  "tabBar": {
+    "color": "#94a3b8",
+    "selectedColor": "#135bec",
+    "borderStyle": "white",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index",
+        "iconPath": "static/images/tabbar/home.png",
+        "selectedIconPath": "static/images/tabbar/home_.png",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "iconPath": "static/images/tabbar/mine.png",
+        "selectedIconPath": "static/images/tabbar/mine_.png",
+        "text": "我的"
+      }
+    ]
+  },
+  "usingComponents": {}
+}

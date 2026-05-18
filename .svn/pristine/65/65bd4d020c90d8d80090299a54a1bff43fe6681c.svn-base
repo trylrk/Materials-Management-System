@@ -1,0 +1,1124 @@
+<template>
+  <view class="container">
+
+    <!-- Form Content -->
+    <scroll-view class="content" scroll-y>
+      <!-- Basic Info Section -->
+      <view class="section">
+        <view class="section-header">
+          <view class="section-indicator"></view>
+          <text class="section-title">基本信息</text>
+        </view>
+        <view class="form-card">
+          <view class="form-item-row">
+            <text class="item-label">入库单号</text>
+            <text class="item-value readonly">{{ formData.inNo || '自动生成' }}</text>
+          </view>
+          
+          <view class="form-item-row">
+            <text class="item-label">入库类型 <text class="required">*</text></text>
+            <picker mode="selector" :value="inTypeIndex - 1" :range="inTypeOptions.slice(1)" @change="onInTypeChange">
+              <view class="picker-field">
+                <text :class="inTypeIndex > 0 ? 'picker-value' : 'picker-placeholder'">
+                  {{ inTypeIndex > 0 ? inTypeOptions[inTypeIndex] : '请选择入库类型' }}
+                </text>
+                <uni-icons type="right" size="14" color="#94a3b8"></uni-icons>
+              </view>
+            </picker>
+          </view>
+
+          <view class="form-item-row">
+            <text class="item-label">{{ inTypeIndex === 3 ? '退回项目' : '所属项目' }} <text class="required">*</text></text>
+            <picker mode="selector" :value="projectIndex" :range="projectOptions" :range-key="'name'" @change="onProjectChange">
+              <view class="picker-field">
+                <text :class="projectIndex >= 0 ? 'picker-value' : 'picker-placeholder'">
+                  {{ projectIndex >= 0 ? projectOptions[projectIndex].name : '请选择项目' }}
+                </text>
+                <uni-icons type="right" size="14" color="#94a3b8"></uni-icons>
+              </view>
+            </picker>
+          </view>
+
+          <view class="form-item-row no-border">
+            <text class="item-label">入库日期 <text class="required">*</text></text>
+            <picker mode="date" @change="onDateChange">
+              <view class="picker-field">
+                <text :class="formData.inTime ? 'picker-value' : 'picker-placeholder'">
+                  {{ formData.inTime || '请选择入库日期' }}
+                </text>
+                <uni-icons type="right" size="14" color="#94a3b8"></uni-icons>
+              </view>
+            </picker>
+          </view>
+        </view>
+      </view>
+
+      <!-- Items Section -->
+      <view class="section">
+        <view class="section-header-row">
+          <view class="section-header-left">
+            <view class="section-indicator"></view>
+            <text class="section-title">产品列表</text>
+          </view>
+          <view class="item-count-badge">
+            <text>已添加 {{ formData.items.length }} 项</text>
+          </view>
+        </view>
+        
+        <view class="items-list">
+          <view 
+            class="product-card" 
+            v-for="(item, index) in formData.items" 
+            :key="index"
+            @click="openProductModal(index)"
+          >
+            <view class="card-delete" @click.stop="handleDeleteItem(index)" v-if="formData.items.length > 1">
+              <uni-icons type="close" size="14" color="#94a3b8"></uni-icons>
+            </view>
+            
+            <view class="product-content">
+              <view class="product-name">{{ item.productName || '产品 ' + (index + 1) }}</view>
+              
+              <view class="spec-tags" v-if="item.specs">
+                <text class="spec-tag" v-for="(spec, sIndex) in getSpecs(item)" :key="sIndex">{{ spec }}</text>
+              </view>
+              
+              <view class="product-info-row">
+                <view class="info-badge type-badge">
+                  <uni-icons :type="inTypeIndex === 3 ? 'undo' : 'cart'" size="12" color="#2563eb"></uni-icons>
+                  <text>{{ inTypeIndex > 0 ? inTypeOptions[inTypeIndex] : '采购' }}</text>
+                </view>
+                
+                <view class="info-badge">
+                  <uni-icons type="checkbox" size="12" color="#64748b"></uni-icons>
+                  <text>数量：{{ item.inQty || 0 }}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+          
+          <!-- Add Product Button -->
+          <view class="add-product-btn" @click="handleAddItem">
+            <uni-icons type="plus" size="20" color="#2563eb"></uni-icons>
+            <text>添加产品</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- Product Selection Modal -->
+      <view class="modal-mask" v-if="showProductModal" @click="closeProductModal"></view>
+      <view class="product-modal" v-if="showProductModal">
+        <view class="modal-header">
+          <text class="modal-title">选择产品</text>
+          <view class="modal-close" @click="closeProductModal">
+            <uni-icons type="close" size="18" color="#64748b"></uni-icons>
+          </view>
+        </view>
+        <scroll-view class="modal-content" scroll-y>
+          <view 
+            class="product-option" 
+            v-for="(product, pIndex) in productOptions" 
+            :key="product.id"
+            @click="selectProduct(pIndex)"
+          >
+            <view class="option-info">
+              <text class="option-name">{{ product.name }}</text>
+              <view class="option-specs" v-if="product.spec1 || product.spec2 || product.spec3">
+                <text class="option-spec" v-if="product.spec1">{{ product.spec1 }}</text>
+                <text class="option-spec" v-if="product.spec2">{{ product.spec2 }}</text>
+                <text class="option-spec" v-if="product.spec3">{{ product.spec3 }}</text>
+              </view>
+            </view>
+            <view class="option-arrow">
+              <uni-icons type="right" size="14" color="#cbd5e1"></uni-icons>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <!-- Quantity Edit Modal -->
+      <view class="modal-mask" v-if="showQtyModal" @click="closeQtyModal"></view>
+      <view class="qty-modal" v-if="showQtyModal">
+        <view class="modal-header">
+          <text class="modal-title">编辑产品</text>
+          <view class="modal-close" @click="closeQtyModal">
+            <uni-icons type="close" size="18" color="#64748b"></uni-icons>
+          </view>
+        </view>
+        <view class="qty-modal-content">
+          <view class="selected-product">
+            <view class="product-info-row">
+              <view class="product-name-col">
+                <text class="product-name">{{ editingItem.productName }}</text>
+                <view class="product-specs" v-if="editingItem.specs">
+                  <text class="spec-tag" v-for="(spec, sIndex) in getSpecs(editingItem)" :key="sIndex">{{ spec }}</text>
+                </view>
+              </view>
+              <view class="change-product-btn" @click="changeProduct">
+                <uni-icons type="refresh" size="14" color="#2563eb"></uni-icons>
+                <text class="change-text">更换</text>
+              </view>
+            </view>
+          </view>
+          
+          <view class="qty-edit-section">
+            <text class="edit-label">入库数量</text>
+            <view class="qty-input-row">
+              <view class="qty-btn minus" @click="decreaseQty">
+                <uni-icons type="minus" size="16" color="#64748b"></uni-icons>
+              </view>
+              <input class="qty-input" type="number" v-model="editingItem.inQty" @blur="onQtyBlur" />
+              <view class="qty-btn plus" @click="increaseQty">
+                <uni-icons type="plus" size="16" color="#64748b"></uni-icons>
+              </view>
+            </view>
+          </view>
+          
+          <view class="remark-section" v-if="inTypeIndex === 3">
+            <text class="edit-label">退回原因 <text class="required">*</text></text>
+            <input class="remark-input" v-model="editingItem.remark" placeholder="请输入退回原因" />
+          </view>
+          <view class="remark-section" v-else>
+            <text class="edit-label">备注</text>
+            <input class="remark-input" v-model="editingItem.remark" placeholder="选填" />
+          </view>
+          
+          <view class="modal-actions">
+            <button class="btn-cancel" @click="closeQtyModal">取消</button>
+            <button class="btn-confirm" @click="confirmEdit">确定</button>
+          </view>
+        </view>
+      </view>
+
+      <!-- Remark Section -->
+      <view class="section">
+        <view class="section-header">
+          <view class="section-indicator"></view>
+          <text class="section-title">备注信息</text>
+        </view>
+        <view class="form-card">
+          <textarea 
+            class="remark-textarea" 
+            v-model="formData.remark" 
+            placeholder="请输入备注信息（选填）" 
+            placeholder-class="placeholder"
+          />
+        </view>
+      </view>
+
+      <view class="bottom-spacer"></view>
+    </scroll-view>
+
+    <!-- Bottom Action -->
+    <view class="bottom-action">
+      <button class="btn-save" @click="handleSave">保存草稿</button>
+      <button class="btn-confirm" @click="handleConfirm">
+        <uni-icons type="checkmark-circle" size="18" color="#ffffff"></uni-icons>
+        <text>确认入库</text>
+      </button>
+    </view>
+  </view>
+</template>
+
+<script>
+import { createProductIn, updateProductIn, getProductIn, confirmProductIn } from '@/api/wms/productIn'
+import { getProductSimpleList, getProjectSimpleList } from '@/api/wms/product'
+
+export default {
+  data() {
+    return {
+      id: null,
+      isEdit: false,
+      inTypeOptions: ['请选择', '采购入库', '生产入库', '退货入库'],
+      inTypeIndex: 1,
+      projectOptions: [],
+      projectIndex: 0,
+      productOptions: [],
+      formData: {
+        inNo: '',
+        inTime: '',
+        projectId: 0,
+        inType: 1,
+        remark: '',
+        items: []
+      },
+      showProductModal: false,
+      showQtyModal: false,
+      currentEditIndex: -1,
+      editingItem: {
+        productId: null,
+        productName: '',
+        specs: '',
+        inQty: 1,
+        remark: ''
+      }
+    }
+  },
+  onLoad(options) {
+    if (options.id) {
+      this.id = options.id
+      this.isEdit = true
+      this.loadData()
+    } else {
+      this.initForm()
+    }
+    this.loadProducts()
+    this.loadProjects()
+  },
+  methods: {
+    initForm() {
+      const now = new Date()
+      this.formData.inTime = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      this.formData.inType = 1
+      this.inTypeIndex = 1
+      this.addFirstItem()
+    },
+    
+    addFirstItem() {
+      if (this.formData.items.length === 0) {
+        this.formData.items.push({
+          productId: null,
+          productName: '',
+          specs: '',
+          inQty: 1,
+          remark: '',
+          spec1: '',
+          spec2: '',
+          spec3: ''
+        })
+      }
+    },
+    
+    async loadData() {
+      try {
+        uni.showLoading({ title: '加载中...' })
+        const res = await getProductIn(this.id)
+        const data = res.data || res
+        this.formData = {
+          inNo: data.inNo,
+          inTime: data.inTime,
+          projectId: data.projectId,
+          inType: data.inType,
+          remark: data.remark || '',
+          items: []
+        }
+        this.inTypeIndex = data.inType || 1
+        
+        if (data.items && data.items.length > 0) {
+          data.items.forEach(item => {
+            this.formData.items.push({
+              productId: item.productId,
+              productName: item.productName,
+              specs: [item.spec1, item.spec2, item.spec3].filter(s => s).join(' / '),
+              inQty: item.inQty,
+              remark: item.remark || '',
+              spec1: item.spec1 || '',
+              spec2: item.spec2 || '',
+              spec3: item.spec3 || ''
+            })
+          })
+        } else {
+          this.addFirstItem()
+        }
+        
+        this.matchProjectIndex()
+      } catch (error) {
+        console.error('加载失败:', error)
+        uni.showToast({ title: '加载失败', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    },
+    
+    matchProjectIndex() {
+      if (!this.projectOptions.length) return
+      if (this.formData.projectId === 0 || this.formData.projectId === null || this.formData.projectId === undefined) {
+        this.projectIndex = 0
+      } else {
+        const index = this.projectOptions.findIndex(p => p.id === this.formData.projectId)
+        if (index !== -1) {
+          this.projectIndex = index
+        } else {
+          this.projectIndex = 0
+        }
+      }
+    },
+    
+    async loadProducts() {
+      try {
+        const res = await getProductSimpleList()
+        const data = res.data || res
+        this.productOptions = Array.isArray(data) ? data : []
+      } catch (error) {
+        console.error('加载产品失败:', error)
+      }
+    },
+    
+    async loadProjects() {
+      try {
+        const res = await getProjectSimpleList()
+        const data = res.data || res
+        const projectList = Array.isArray(data) ? data : []
+        this.projectOptions = [{ id: 0, name: '无' }, ...projectList]
+        if (this.isEdit) {
+          this.matchProjectIndex()
+        }
+      } catch (error) {
+        console.error('加载项目失败:', error)
+      }
+    },
+    
+    getSpecs(item) {
+      const specs = []
+      if (item.spec1) specs.push(item.spec1)
+      if (item.spec2) specs.push(item.spec2)
+      if (item.spec3) specs.push(item.spec3)
+      return specs
+    },
+    
+    handleBack() {
+      uni.navigateBack()
+    },
+    
+    onDateChange(e) {
+      this.formData.inTime = e.detail.value
+    },
+    
+    onInTypeChange(e) {
+      this.inTypeIndex = e.detail.value + 1
+      this.formData.inType = this.inTypeIndex
+    },
+    
+    onProjectChange(e) {
+      this.projectIndex = e.detail.value
+      if (this.projectIndex === 0) {
+        this.formData.projectId = 0
+      } else if (this.projectIndex > 0) {
+        this.formData.projectId = this.projectOptions[this.projectIndex].id
+      } else {
+        this.formData.projectId = null
+      }
+    },
+    
+    handleAddItem() {
+      this.formData.items.push({
+        productId: null,
+        productName: '',
+        specs: '',
+        inQty: 1,
+        remark: '',
+        spec1: '',
+        spec2: '',
+        spec3: ''
+      })
+    },
+    
+    handleDeleteItem(index) {
+      if (this.formData.items.length > 1) {
+        this.formData.items.splice(index, 1)
+      }
+    },
+    
+    openProductModal(index) {
+      this.currentEditIndex = index
+      this.editingItem = { ...this.formData.items[index] }
+      if (this.formData.items[index].productId) {
+        this.showQtyModal = true
+      } else {
+        this.showProductModal = true
+      }
+    },
+    
+    closeProductModal() {
+      this.showProductModal = false
+    },
+    
+    selectProduct(pIndex) {
+      const product = this.productOptions[pIndex]
+      if (this.currentEditIndex >= 0) {
+        this.formData.items[this.currentEditIndex].productId = product.id
+        this.formData.items[this.currentEditIndex].productName = product.name
+        this.formData.items[this.currentEditIndex].spec1 = product.spec1 || ''
+        this.formData.items[this.currentEditIndex].spec2 = product.spec2 || ''
+        this.formData.items[this.currentEditIndex].spec3 = product.spec3 || ''
+        this.formData.items[this.currentEditIndex].specs = [product.spec1, product.spec2, product.spec3].filter(s => s).join(' / ')
+        
+        this.editingItem = { ...this.formData.items[this.currentEditIndex] }
+        this.showProductModal = false
+        this.showQtyModal = true
+      }
+    },
+    
+    openQtyModal(index) {
+      this.currentEditIndex = index
+      this.editingItem = { ...this.formData.items[index] }
+      this.showQtyModal = true
+    },
+    
+    closeQtyModal() {
+      this.showQtyModal = false
+      this.editingItem = {
+        productId: null,
+        productName: '',
+        specs: '',
+        inQty: 1,
+        remark: ''
+      }
+    },
+    
+    changeProduct() {
+      this.showQtyModal = false
+      this.showProductModal = true
+    },
+    
+    decreaseQty() {
+      const qty = parseInt(this.editingItem.inQty) || 1
+      if (qty > 1) {
+        this.editingItem.inQty = qty - 1
+      }
+    },
+    
+    increaseQty() {
+      const qty = parseInt(this.editingItem.inQty) || 0
+      this.editingItem.inQty = qty + 1
+    },
+    
+    onQtyBlur() {
+      const qty = parseInt(this.editingItem.inQty)
+      if (isNaN(qty) || qty < 1) {
+        this.editingItem.inQty = 1
+      }
+    },
+    
+    confirmEdit() {
+      if (this.currentEditIndex >= 0) {
+        this.formData.items[this.currentEditIndex] = { ...this.editingItem }
+      }
+      this.closeQtyModal()
+    },
+    
+    async handleSave() {
+      await this.submitForm(false)
+    },
+    
+    async handleConfirm() {
+      await this.submitForm(true)
+    },
+    
+    async submitForm(confirm) {
+      if (!this.formData.inTime) {
+        uni.showToast({ title: '请选择入库日期', icon: 'none' })
+        return
+      }
+      
+      if (!this.formData.inType || this.inTypeIndex === 0) {
+        uni.showToast({ title: '请选择入库类型', icon: 'none' })
+        return
+      }
+      
+      if (this.formData.projectId === null || this.formData.projectId === undefined) {
+        uni.showToast({ title: `请选择${this.inTypeIndex === 3 ? '退回' : '所属'}项目`, icon: 'none' })
+        return
+      }
+      
+      const validItems = this.formData.items.filter(item => item.productId && item.productId > 0)
+      if (validItems.length === 0) {
+        uni.showToast({ title: '请添加至少一个产品', icon: 'none' })
+        return
+      }
+      
+      for (let i = 0; i < validItems.length; i++) {
+        const item = validItems[i]
+        if (!item.inQty || item.inQty <= 0) {
+          uni.showToast({ title: `第${i + 1}个产品数量必须大于0`, icon: 'none' })
+          return
+        }
+        if (this.inTypeIndex === 3 && !item.remark) {
+          uni.showToast({ title: `第${i + 1}个产品请填写退回原因`, icon: 'none' })
+          return
+        }
+      }
+      
+      try {
+        uni.showLoading({ title: '提交中...' })
+        
+        const submitData = {
+          inTime: this.formData.inTime,
+          projectId: this.formData.projectId,
+          inType: this.inTypeIndex,
+          remark: this.formData.remark || '',
+          items: validItems.map(item => ({
+            id: item.id || null,
+            productId: item.productId,
+            inQty: item.inQty,
+            remark: item.remark || ''
+          }))
+        }
+        
+        if (this.id) {
+          submitData.id = this.id
+          await updateProductIn(submitData)
+        } else {
+          const result = await createProductIn(submitData)
+          this.id = result.data || result
+        }
+        
+        if (confirm) {
+          await confirmProductIn(this.id)
+          uni.showToast({ title: '确认入库成功', icon: 'success' })
+          setTimeout(() => {
+            uni.reLaunch({ url: '/pages/index' })
+          }, 1500)
+        } else {
+          uni.showToast({ title: '保存草稿成功', icon: 'success' })
+          setTimeout(() => {
+            uni.navigateBack()
+          }, 1500)
+        }
+      } catch (error) {
+        console.error('提交失败:', error)
+        uni.showToast({ title: '提交失败', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.container {
+  min-height: 100vh;
+  background-color: #f1f5f9;
+}
+
+.header {
+  background-color: #ffffff;
+  padding: 24rpx 32rpx;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.back-btn {
+  position: absolute;
+  left: 0;
+  padding: 8rpx;
+  z-index: 1;
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.content {
+  padding: 24rpx 32rpx;
+  padding-bottom: 200rpx;
+}
+
+.section {
+  margin-bottom: 32rpx;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.section-indicator {
+  width: 8rpx;
+  height: 32rpx;
+  background-color: #2563eb;
+  border-radius: 4rpx;
+  margin-right: 16rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.section-header-left {
+  display: flex;
+  align-items: center;
+}
+
+.item-count-badge {
+  background-color: #f1f5f9;
+  padding: 12rpx 24rpx;
+  border-radius: 24rpx;
+  font-size: 24rpx;
+  color: #64748b;
+}
+
+.form-card {
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  padding: 8rpx 0;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+}
+
+.form-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  border-bottom: 1rpx solid #f8fafc;
+  
+  &.no-border {
+    border-bottom: none;
+  }
+}
+
+.item-label {
+  font-size: 28rpx;
+  color: #475569;
+  flex-shrink: 0;
+}
+
+.required {
+  color: #ef4444;
+}
+
+.item-value {
+  font-size: 28rpx;
+  color: #0f172a;
+  
+  &.readonly {
+    color: #94a3b8;
+  }
+}
+
+.picker-field {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  max-width: 360rpx;
+}
+
+.picker-value {
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.picker-placeholder {
+  font-size: 28rpx;
+  color: #94a3b8;
+}
+
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.product-card {
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+  position: relative;
+}
+
+.card-delete {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  width: 40rpx;
+  height: 40rpx;
+  background-color: #f1f5f9;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  &:active {
+    background-color: #e2e8f0;
+  }
+}
+
+.product-content {
+  padding-right: 48rpx;
+}
+
+.product-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 16rpx;
+}
+
+.spec-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+}
+
+.spec-tag {
+  font-size: 22rpx;
+  color: #64748b;
+  background-color: #f8fafc;
+  padding: 8rpx 16rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid #f1f5f9;
+}
+
+.product-info-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.info-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 24rpx;
+  color: #475569;
+  background-color: #f8fafc;
+  padding: 10rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.type-badge {
+  color: #2563eb;
+  background-color: rgba(37, 99, 235, 0.08);
+}
+
+.add-product-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  padding: 32rpx;
+  border: 4rpx dashed #cbd5e1;
+  border-radius: 20rpx;
+  background-color: #ffffff;
+  
+  text {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: #64748b;
+  }
+  
+  &:active {
+    border-color: #2563eb;
+    background-color: rgba(37, 99, 235, 0.02);
+    
+    text {
+      color: #2563eb;
+    }
+  }
+}
+
+.remark-textarea {
+  width: 100%;
+  min-height: 160rpx;
+  padding: 24rpx;
+  font-size: 28rpx;
+  color: #0f172a;
+  background-color: transparent;
+}
+
+.placeholder {
+  color: #94a3b8;
+}
+
+.bottom-spacer {
+  height: 120rpx;
+}
+
+.bottom-action {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 24rpx;
+  padding: 24rpx 32rpx;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  background-color: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20rpx);
+  border-top: 1rpx solid #f1f5f9;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.06);
+}
+
+.btn-save,
+.btn-confirm {
+  flex: 1;
+  height: 96rpx;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+}
+
+.btn-save {
+  background-color: #f1f5f9;
+  color: #64748b;
+  
+  &:active {
+    background-color: #e2e8f0;
+  }
+}
+
+.btn-confirm {
+  background-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 8rpx 24rpx rgba(37, 99, 235, 0.3);
+  
+  &:active {
+    background-color: #1d4ed8;
+  }
+}
+
+/* Modal Styles */
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 200;
+}
+
+.product-modal {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: 70vh;
+  background-color: #ffffff;
+  border-radius: 24rpx 24rpx 0 0;
+  z-index: 201;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.modal-close {
+  padding: 8rpx;
+}
+
+.modal-content {
+  max-height: calc(70vh - 100rpx);
+  padding: 16rpx 0;
+}
+
+.product-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  
+  &:active {
+    background-color: #f8fafc;
+  }
+}
+
+.option-info {
+  flex: 1;
+}
+
+.option-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #0f172a;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.option-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.option-spec {
+  font-size: 22rpx;
+  color: #64748b;
+  background-color: #f8fafc;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+}
+
+/* Quantity Modal */
+.qty-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600rpx;
+  background-color: #ffffff;
+  border-radius: 24rpx;
+  z-index: 201;
+  overflow: hidden;
+}
+
+.qty-modal-content {
+  padding: 32rpx;
+}
+
+.selected-product {
+  margin-bottom: 32rpx;
+  padding-bottom: 24rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+  
+  .product-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  
+  .product-name-col {
+    flex: 1;
+  }
+  
+  .product-name {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #0f172a;
+    margin-bottom: 12rpx;
+  }
+  
+  .product-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+  }
+  
+  .change-product-btn {
+    display: flex;
+    align-items: center;
+    gap: 6rpx;
+    padding: 8rpx 16rpx;
+    background-color: #eff6ff;
+    border-radius: 8rpx;
+    
+    .change-text {
+      font-size: 24rpx;
+      color: #2563eb;
+    }
+  }
+}
+
+.qty-edit-section {
+  margin-bottom: 32rpx;
+}
+
+.edit-label {
+  font-size: 26rpx;
+  color: #475569;
+  display: block;
+  margin-bottom: 16rpx;
+}
+
+.qty-input-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32rpx;
+}
+
+.qty-btn {
+  width: 72rpx;
+  height: 72rpx;
+  background-color: #f8fafc;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  &.active,
+  &:active {
+    background-color: #e2e8f0;
+  }
+}
+
+.qty-input {
+  width: 160rpx;
+  height: 80rpx;
+  text-align: center;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #0f172a;
+  background-color: #f8fafc;
+  border-radius: 12rpx;
+}
+
+.remark-section {
+  margin-bottom: 32rpx;
+}
+
+.remark-input {
+  width: 100%;
+  height: 80rpx;
+  padding: 0 24rpx;
+  background-color: #f8fafc;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.btn-cancel,
+.btn-confirm-modal {
+  flex: 1;
+  height: 88rpx;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-cancel {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.btn-confirm-modal {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+</style>

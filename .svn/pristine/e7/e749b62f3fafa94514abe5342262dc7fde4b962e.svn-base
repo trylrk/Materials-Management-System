@@ -1,0 +1,610 @@
+<template>
+  <view class="container">
+    <!-- Header Section -->
+    <header class="header">
+      <view class="header-content">
+        <text class="header-title">项目列表</text>
+        <view 
+          class="add-btn" 
+          @click="handleAdd"
+          hover-class="add-btn-hover"
+          :hover-stop-propagation="true"
+        >
+          <svg class="add-icon" viewBox="0 0 20 20" fill="currentColor">
+            <path clip-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" fill-rule="evenodd"/>
+          </svg>
+          <text class="add-text">添加项目</text>
+        </view>
+      </view>
+
+      <!-- Search Bar -->
+      <view class="search-container">
+        <input
+          class="search-input"
+          v-model="searchQuery"
+          placeholder="搜索项目名称或编号..."
+          placeholder-class="search-placeholder"
+          @confirm="handleSearch"
+        />
+        <view 
+          class="search-btn"
+          @click="handleSearch"
+          hover-class="search-btn-active"
+        >
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+          </svg>
+        </view>
+      </view>
+    </header>
+
+    <!-- Project List -->
+    <scroll-view
+      class="list-container"
+      scroll-y
+      @scrolltolower="loadMore"
+      :refresher-enabled="true"
+      @refresherrefresh="onRefresh"
+      :refresher-triggered="isRefreshing"
+    >
+      <view class="project-list">
+        <view 
+          class="project-card" 
+          v-for="item in projectList" 
+          :key="item.id"
+          hover-class="project-card-active"
+          :hover-stop-propagation="true"
+        >
+          <!-- Card Header -->
+          <view class="card-header">
+            <view class="card-title-wrap">
+              <text class="project-name">{{ item.name }}</text>
+              <text class="project-code">编号: {{ item.code }}</text>
+            </view>
+            <view 
+              class="status-badge"
+              :class="item.projectStatus === 1 ? 'status-finished' : 'status-progress'"
+            >
+              <text class="status-text">{{ item.projectStatus === 1 ? '已结束' : '进行中' }}</text>
+            </view>
+          </view>
+
+          <!-- Card Body - Info Grid -->
+          <view class="card-body">
+            <view class="info-grid">
+              <view class="info-item">
+                <text class="info-label">负责人</text>
+                <text class="info-value">{{ item.managerName || '-' }}</text>
+              </view>
+              <view class="info-item">
+                <text class="info-label">联系电话</text>
+                <text class="info-value">{{ item.managerPhone || '-' }}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- Card Footer - Actions -->
+          <view class="card-footer">
+            <view 
+              class="action-btn btn-delete"
+              @click.stop="handleDelete(item)"
+              hover-class="btn-delete-active"
+              :hover-stop-propagation="true"
+            >
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+              </svg>
+              <text class="btn-text">删除</text>
+            </view>
+            <view 
+              class="action-btn btn-edit"
+              @click.stop="handleEdit(item)"
+              hover-class="btn-edit-active"
+              :hover-stop-propagation="true"
+            >
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+              </svg>
+              <text class="btn-text">编辑</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Empty State -->
+      <view class="empty-state" v-if="!loading && projectList.length === 0">
+        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        </svg>
+        <text class="empty-text">暂无项目数据</text>
+      </view>
+
+      <!-- Loading More -->
+      <view class="loading-more" v-if="projectList.length > 0">
+        <text class="loading-text" v-if="loading">加载中...</text>
+        <text class="loading-text" v-else-if="noMore">没有更多了</text>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<script>
+import { getProjectPage, deleteProject } from '@/api/wms/project.js'
+import { hasPerm } from '@/utils/permission.js'
+import PERM from '@/utils/perm.js'
+
+export default {
+  data() {
+    return {
+      searchQuery: '',
+      projectList: [],
+      loading: false,
+      isRefreshing: false,
+      noMore: false,
+      pageNum: 1,
+      pageSize: 10
+    }
+  },
+  onShow() {
+    this.onRefresh()
+  },
+  methods: {
+    async loadProjectList() {
+      if (this.loading) return
+      this.loading = true
+
+      try {
+        const params = {
+          pageNo: this.pageNum,
+          pageSize: this.pageSize,
+          name: this.searchQuery || undefined,
+          code: this.searchQuery || undefined
+        }
+
+        const res = await getProjectPage(params)
+        const data = res.data || res || {}
+        const list = data.list || data.rows || []
+        const total = data.total || 0
+
+        if (this.pageNum === 1) {
+          this.projectList = list
+        } else {
+          this.projectList = [...this.projectList, ...list]
+        }
+
+        this.noMore = this.projectList.length >= total
+      } catch (error) {
+        console.error('加载项目列表失败:', error)
+        uni.showToast({
+          title: '加载失败',
+          icon: 'none'
+        })
+      } finally {
+        this.loading = false
+        this.isRefreshing = false
+      }
+    },
+
+    handleSearch() {
+      this.pageNum = 1
+      this.noMore = false
+      this.loadProjectList()
+    },
+
+    onRefresh() {
+      this.isRefreshing = true
+      this.pageNum = 1
+      this.noMore = false
+      this.loadProjectList()
+    },
+
+    loadMore() {
+      if (!this.noMore && !this.loading) {
+        this.pageNum++
+        this.loadProjectList()
+      }
+    },
+
+    handleAdd() {
+      uni.navigateTo({
+        url: '/pages/project/form'
+      })
+    },
+
+    handleEdit(item) {
+      uni.navigateTo({
+        url: `/pages/project/form?id=${item.id}`
+      })
+    },
+
+    async handleDelete(item) {
+      const res = await new Promise((resolve) => {
+        uni.showModal({
+          title: '确认删除',
+          content: `确定要删除项目"${item.name}"吗？`,
+          confirmColor: '#f43f5e',
+          success: (e) => {
+            resolve(e.confirm)
+          }
+        })
+      })
+
+      if (!res) return
+
+      try {
+        await deleteProject(item.id)
+        uni.showToast({
+          title: '删除成功',
+          icon: 'success'
+        })
+        this.onRefresh()
+      } catch (error) {
+        console.error('删除项目失败:', error)
+        uni.showToast({
+          title: '删除失败',
+          icon: 'none'
+        })
+      }
+    },
+
+    hasPermission(permission) {
+      return hasPerm(permission)
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+/* ========================================
+   Base Styles
+   ======================================== */
+.container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8fafc; /* surface color */
+}
+
+/* ========================================
+   Header Styles - Match Design File
+   ======================================== */
+.header {
+  background-color: #ffffff;
+  padding: 96rpx 32rpx 32rpx; /* pt-12 pb-4 px-4 */
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32rpx; /* mb-4 */
+}
+
+.header-title {
+  font-size: 40rpx; /* text-xl */
+  font-weight: 700; /* font-bold */
+  color: #1e293b; /* text-slate-800 */
+}
+
+/* Add Button - Match Design */
+.add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16rpx; /* p-2 */
+  background-color: #135bec; /* primary */
+  border-radius: 8rpx; /* rounded-custom */
+  transition: all 0.2s;
+  
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.95);
+  }
+}
+
+.add-btn-hover {
+  opacity: 0.9;
+  transform: scale(0.95);
+}
+
+.add-icon {
+  width: 40rpx;
+  height: 40rpx;
+  color: #ffffff;
+}
+
+.add-text {
+  font-size: 28rpx; /* text-sm */
+  font-weight: 500; /* font-medium */
+  color: #ffffff;
+  margin-left: 8rpx;
+}
+
+/* Search Bar - Match Design */
+.search-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: #f1f5f9; /* bg-slate-100 */
+  border-radius: 8rpx; /* rounded-custom */
+  padding: 0 8rpx 0 24rpx;
+  height: 72rpx;
+}
+
+.search-input {
+  flex: 1;
+  height: 72rpx;
+  font-size: 28rpx;
+  color: #334155;
+  border: none;
+  outline: none;
+  background-color: transparent;
+  padding: 0;
+}
+
+.search-placeholder {
+  color: #94a3b8; /* text-slate-400 */
+}
+
+/* Search Button */
+.search-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56rpx;
+  height: 56rpx;
+  background-color: #135bec;
+  border-radius: 8rpx;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  
+  &:active {
+    opacity: 0.8;
+    transform: scale(0.95);
+  }
+}
+
+.search-btn-active {
+  opacity: 0.8;
+  transform: scale(0.95);
+}
+
+.search-icon {
+  width: 32rpx;
+  height: 32rpx;
+  color: #ffffff;
+}
+
+/* ========================================
+   List Container
+   ======================================== */
+.list-container {
+  flex: 1;
+  padding: 32rpx; /* p-4 */
+  height: 0; /* Important for scroll-view in flex */
+}
+
+.project-list {
+  display: flex;
+  flex-direction: column;
+  gap: 32rpx; /* space-y-4 */
+}
+
+/* ========================================
+   Project Card - Match Design File
+   ======================================== */
+.project-card {
+  background-color: #ffffff;
+  border-radius: 8rpx; /* rounded-custom */
+  padding: 32rpx; /* p-4 */
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1); /* shadow-sm */
+  border: 1px solid #e2e8f0; /* border-slate-100 */
+  transition: all 0.2s;
+}
+
+.project-card-active {
+  opacity: 0.95;
+  transform: scale(0.99);
+}
+
+/* Card Header */
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24rpx; /* mb-3 */
+}
+
+.card-title-wrap {
+  flex: 1;
+  margin-right: 16rpx;
+}
+
+.project-name {
+  display: block;
+  font-size: 32rpx; /* text-base */
+  font-weight: 600; /* font-semibold */
+  color: #1e293b; /* text-slate-800 */
+  line-height: 1.4;
+  margin-bottom: 8rpx;
+}
+
+.project-code {
+  display: block;
+  font-size: 24rpx; /* text-xs */
+  color: #64748b; /* text-slate-500 */
+  margin-top: 4rpx;
+}
+
+/* Status Badge - Match Design */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4rpx 16rpx; /* px-2 py-0.5 */
+  border-radius: 4rpx; /* rounded */
+  font-size: 24rpx; /* text-xs */
+  font-weight: 500; /* font-medium */
+  flex-shrink: 0;
+}
+
+.status-progress {
+  background-color: #dbeafe; /* bg-blue-100 */
+  .status-text {
+    color: #1d4ed8; /* text-blue-800 */
+  }
+}
+
+.status-finished {
+  background-color: #f1f5f9; /* bg-slate-100 */
+  .status-text {
+    color: #1e293b; /* text-slate-800 */
+  }
+}
+
+.status-text {
+  font-weight: 500;
+}
+
+/* Card Body - Info Grid */
+.card-body {
+  margin-bottom: 24rpx; /* mb-4 */
+  padding-top: 24rpx; /* pt-3 */
+  border-top: 1px solid #f8fafc; /* border-slate-50 */
+}
+
+.info-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx 0;
+}
+
+.info-item {
+  width: 50%;
+  
+  .info-label {
+    display: block;
+    font-size: 24rpx; /* text-xs */
+    color: #94a3b8; /* text-slate-400 */
+    margin-bottom: 8rpx;
+  }
+  
+  .info-value {
+    display: block;
+    font-size: 28rpx; /* text-sm */
+    font-weight: 500; /* font-medium */
+    color: #334155; /* text-slate-700 */
+  }
+}
+
+/* Card Footer - Actions */
+.card-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24rpx; /* gap-3 */
+  padding-top: 24rpx; /* pt-3 */
+  border-top: 1px solid #f8fafc; /* border-slate-50 */
+}
+
+/* Action Buttons - Match Design */
+.action-btn {
+  display: flex;
+  align-items: center;
+  padding: 12rpx 24rpx; /* px-3 py-1.5 */
+  border-radius: 8rpx; /* rounded-custom */
+  transition: all 0.2s;
+}
+
+.btn-icon {
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 8rpx;
+}
+
+.btn-text {
+  font-size: 24rpx; /* text-xs */
+  font-weight: 500; /* font-medium */
+}
+
+/* Delete Button */
+.btn-delete {
+  background-color: #fff1f2; /* bg-rose-50 */
+  
+  .btn-icon {
+    color: #f43f5e; /* text-rose-500 */
+  }
+  
+  .btn-text {
+    color: #f43f5e; /* text-rose-500 */
+  }
+  
+  &:active {
+    background-color: #ffe4e6;
+  }
+}
+
+.btn-delete-active {
+  background-color: #ffe4e6;
+}
+
+/* Edit Button */
+.btn-edit {
+  background-color: #eff6ff; /* bg-blue-50 */
+  
+  .btn-icon {
+    color: #135bec; /* text-primary */
+  }
+  
+  .btn-text {
+    color: #135bec; /* text-primary */
+  }
+  
+  &:active {
+    background-color: #dbeafe;
+  }
+}
+
+.btn-edit-active {
+  background-color: #dbeafe;
+}
+
+/* ========================================
+   Empty State
+   ======================================== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 160rpx 0;
+}
+
+.empty-icon {
+  width: 96rpx;
+  height: 96rpx;
+  color: #cbd5e1;
+  margin-bottom: 24rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #94a3b8;
+}
+
+/* ========================================
+   Loading More
+   ======================================== */
+.loading-more {
+  display: flex;
+  justify-content: center;
+  padding: 32rpx 0;
+}
+
+.loading-text {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+</style>

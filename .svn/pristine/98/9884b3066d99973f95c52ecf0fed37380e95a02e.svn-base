@@ -1,0 +1,104 @@
+# 华鼎物资管理小程序 - 项目结构总览
+
+本文用于说明当前仓库（ruoyi-vue-pro-boot/trunk）的整体结构，便于在此基础上新增「华鼎物资管理」相关模块。
+
+模块相关的落位与接入说明，见：[华鼎物资管理模块说明](./华鼎物资管理模块说明.md)。
+
+## 1. 仓库顶层结构
+
+后端以 Maven 多模块工程组织；前端各端（Vue2/Vue3/Vben/UniApp）统一放在 `yudao-ui` 下。
+
+```text
+trunk/
+├─ pom.xml
+├─ yudao-dependencies/          # 依赖版本 BOM（dependencyManagement）
+├─ yudao-framework/             # 通用框架与基础能力（common、starter 等）
+├─ yudao-server/                # Server 主工程（Spring Boot 入口/容器）
+├─ yudao-module-system/         # 系统管理模块（必选）
+├─ yudao-module-infra/          # 基础设施模块（必选）
+├─ yudao-module-*/              # 其它业务模块（可选，按需启用）
+├─ yudao-ui/                    # 前端多端项目集合
+├─ sql/                         # 多种数据库的初始化/升级脚本
+└─ script/                      # 部署、Docker、CI 等脚本
+```
+
+## 2. 后端模块划分（Maven）
+
+### 2.1 父工程（聚合）
+
+`trunk/pom.xml` 是父 POM，负责：
+
+- 声明子模块（`<modules>`）
+- 统一 Java 与插件版本（例如 Java 17、Spring Boot 3.x）
+- 引入 `yudao-dependencies` 作为 BOM
+
+当前默认启用的模块主要是：
+
+- `yudao-module-system`
+- `yudao-module-infra`
+
+其余模块（会员、工作流、支付、商城、CRM、ERP、AI、IoT 等）在 `pom.xml` 和 `yudao-server/pom.xml` 中以注释形式保留，按需取消注释即可启用。
+
+### 2.2 yudao-dependencies（BOM）
+
+`yudao-dependencies/pom.xml` 用于集中管理三方依赖版本，避免各模块重复声明版本号。
+
+### 2.3 yudao-framework（通用框架）
+
+`yudao-framework/` 放置可复用的基础能力（例如通用工具、通用 starter、统一规范等），供各 `yudao-module-*` 与 `yudao-server` 依赖使用。
+
+### 2.4 yudao-server（运行容器）
+
+`yudao-server/` 是后端可运行的 Spring Boot 工程，本质是“容器”：
+
+- 通过在 `yudao-server/pom.xml` 中引入需要的 `yudao-module-xxx` 依赖，将对应模块能力装配进同一个应用
+- 配置文件入口通常在 `yudao-server/src/main/resources/`（例如 `application.yaml`）
+
+### 2.5 yudao-module-*（业务模块）
+
+每个业务模块在 `trunk/` 下以 `yudao-module-xxx/` 形式存在，典型结构如下（以 system 为例）：
+
+```text
+yudao-module-xxx/
+└─ src/
+   ├─ main/
+   │  ├─ java/
+   │  │  └─ cn/iocoder/yudao/module/xxx/
+   │  │     ├─ controller/   # Web 接口层（REST）
+   │  │     ├─ service/      # 业务服务层
+   │  │     ├─ dal/          # 数据访问层（MyBatis/Redis 等）
+   │  │     ├─ convert/      # 对象转换（MapStruct）
+   │  │     ├─ enums/        # 枚举与常量
+   │  │     └─ api/          # 对外暴露的 API（给其它模块调用）
+   │  └─ resources/
+   └─ test/
+      └─ resources/
+```
+
+部分领域复杂的模块会拆分为多子模块（例如 `yudao-module-iot` 下的 `*-api`、`*-biz`），用于隔离对外 API 与内部实现。
+
+## 3. 前端结构（yudao-ui）
+
+前端多端项目统一放在 `yudao-ui/` 下，常见目录包括：
+
+- `yudao-ui-admin-vue3/`：管理后台（Vue3）
+- `yudao-ui-admin-vue2/`：管理后台（Vue2）
+- `yudao-ui-admin-vben/`：管理后台（Vben）
+- `yudao-ui-admin-uniapp/`：UniApp 版本（可作为小程序/移动端壳的参考）
+
+如需新增「华鼎物资管理小程序」前端工程，建议放置在：
+
+```text
+yudao-ui/
+└─ yudao-ui-huading-wms-uniapp/   # 建议命名：项目方+领域+技术栈
+```
+
+并参考 `yudao-ui-admin-uniapp/` 的目录组织方式（`pages/`、`api/`、`utils/`、`store/` 等）。
+
+## 4. 物资管理新模块（建议落位）
+物资管理模块的后端/前端建议落位、模块命名、以及后续启用方式已拆分到单独文档，见：[华鼎物资管理模块说明](./华鼎物资管理模块说明.md)。
+
+## 5. 数据库与脚本
+
+- `sql/`：按数据库类型区分（MySQL、PostgreSQL、Oracle 等），包含建表与初始化脚本
+- `script/`：包含 Docker、CI、部署等脚本与配置

@@ -1,0 +1,131 @@
+const PERM = {
+  WMS_PROJECT_LIST: 'wms:project:query',
+  WMS_PROJECT_QUERY: 'wms:project:query',
+  WMS_PROJECT_CREATE: 'wms:project:create',
+  WMS_PROJECT_UPDATE: 'wms:project:update',
+  WMS_PROJECT_DELETE: 'wms:project:delete',
+  WMS_PROJECT_FINISH: 'wms:project:finish',
+  
+  WMS_MYPROJECT_LIST: 'wms:project:query',
+
+  WMS_UNIT_LIST: 'wms:unit:list',
+  WMS_UNIT_QUERY: 'wms:unit:query',
+  WMS_UNIT_CREATE: 'wms:unit:create',
+  WMS_UNIT_UPDATE: 'wms:unit:update',
+  WMS_UNIT_DELETE: 'wms:unit:delete',
+
+  WMS_PRODUCT_LIST: 'wms:product:list',
+  WMS_PRODUCT_QUERY: 'wms:product:query',
+  WMS_PRODUCT_CREATE: 'wms:product:create',
+  WMS_PRODUCT_UPDATE: 'wms:product:update',
+  WMS_PRODUCT_DELETE: 'wms:product:delete',
+
+  WMS_INSTOCK_LIST: 'wms:productIn:query',
+  WMS_INSTOCK_QUERY: 'wms:productIn:query',
+  WMS_INSTOCK_CREATE: 'wms:productIn:create',
+  WMS_INSTOCK_UPDATE: 'wms:productIn:update',
+  WMS_INSTOCK_DELETE: 'wms:productIn:delete',
+  WMS_INSTOCK_CONFIRM: 'wms:productIn:confirm',
+  WMS_INSTOCK_CANCEL: 'wms:productIn:cancel',
+  WMS_INSTOCK_EXPORT: 'wms:productIn:export',
+
+  WMS_OUTSTOCK_LIST: 'wms:outstock:list',
+  WMS_OUTSTOCK_QUERY: 'wms:outstock:query',
+  WMS_OUTSTOCK_CREATE: 'wms:outstock:create',
+  WMS_OUTSTOCK_UPDATE: 'wms:outstock:update',
+  WMS_OUTSTOCK_DELETE: 'wms:outstock:delete',
+  WMS_OUTSTOCK_AUDIT: 'wms:outstock:audit',
+
+  WMS_STOCK_LIST: 'wms:product:query',
+  WMS_STOCK_QUERY: 'wms:product:query',
+  WMS_STOCK_EXPORT: 'wms:product:export',
+
+  WMS_PRODUCT_CHECK_LIST: 'wms:productCheck:query',
+  WMS_PRODUCT_CHECK_QUERY: 'wms:productCheck:query',
+  WMS_PRODUCT_CHECK_CREATE: 'wms:productCheck:create',
+  WMS_PRODUCT_CHECK_UPDATE: 'wms:productCheck:update',
+  WMS_PRODUCT_CHECK_DELETE: 'wms:productCheck:delete',
+  WMS_PRODUCT_CHECK_CONFIRM: 'wms:productCheck:confirm',
+  WMS_PRODUCT_CHECK_CANCEL: 'wms:productCheck:cancel',
+
+  WMS_CHECK_LIST: 'wms:check:list',
+  WMS_CHECK_QUERY: 'wms:check:query',
+  WMS_CHECK_CREATE: 'wms:check:create',
+  WMS_CHECK_UPDATE: 'wms:check:update',
+  WMS_CHECK_DELETE: 'wms:check:delete',
+  WMS_CHECK_SUBMIT: 'wms:check:submit',
+
+  // 工具管理（新权限）
+  WMS_TOOL_LIST: 'wms:tool:list',
+  WMS_TOOL_QUERY: 'wms:tool:query',
+  WMS_TOOL_CREATE: 'wms:tool:create',
+  WMS_TOOL_UPDATE: 'wms:tool:update',
+  WMS_TOOL_DELETE: 'wms:tool:delete',
+  WMS_TOOL_EXPORT: 'wms:tool:export',
+
+  WMS_TOOL_LOAN_LIST: 'wms:toolLoan:list',
+  WMS_TOOL_LOAN_QUERY: 'wms:toolLoan:query',
+  WMS_TOOL_LOAN_CREATE: 'wms:toolLoan:create',
+  WMS_TOOL_LOAN_UPDATE: 'wms:toolLoan:update',
+  WMS_TOOL_LOAN_DELETE: 'wms:toolLoan:delete',
+  WMS_TOOL_LOAN_EXPORT: 'wms:toolLoan:export',
+  WMS_TOOL_LOAN_CONFIRM: 'wms:toolLoan:confirm',
+  WMS_TOOL_LOAN_RETURN: 'wms:toolLoan:return',
+
+  // 兼容历史字段
+  WMS_TOOL_BORROW: 'wms:toolLoan:create',
+  WMS_TOOL_RETURN: 'wms:toolLoan:return',
+  WMS_TOOLS_LIST: 'wms:tool:query',
+  WMS_TOOLS_QUERY: 'wms:tool:query',
+  WMS_TOOLS_CREATE: 'wms:tool:create',
+  WMS_TOOLS_UPDATE: 'wms:tool:update',
+  WMS_TOOLS_DELETE: 'wms:tool:delete',
+  WMS_TOOL_BORROW_QUERY: 'wms:toolLoan:query',
+  WMS_TOOL_BORROW_CREATE: 'wms:toolLoan:create',
+  WMS_TOOL_BORROW_UPDATE: 'wms:toolLoan:update',
+  WMS_TOOL_BORROW_DELETE: 'wms:toolLoan:delete',
+
+
+  WMS_REMINDER_LIST: 'wms:reminder:list',
+  WMS_REMINDER_QUERY: 'wms:reminder:query',
+  WMS_REMINDER_CREATE: 'wms:reminder:create',
+  WMS_REMINDER_UPDATE: 'wms:reminder:update',
+  WMS_REMINDER_DELETE: 'wms:reminder:delete',
+
+  // 材料库管理
+  WMS_MATERIAL_LIST: 'wms:material:list',
+  WMS_MATERIAL_QUERY: 'wms:material:query',
+  WMS_MATERIAL_CREATE: 'wms:material:create',
+  WMS_MATERIAL_UPDATE: 'wms:material:update',
+  WMS_MATERIAL_DELETE: 'wms:material:delete',
+  WMS_MATERIAL_EXPORT: 'wms:material:export',
+
+  // 材料入库
+  WMS_MATERIAL_IN_LIST: 'wms:materialIn:query',
+  WMS_MATERIAL_IN_QUERY: 'wms:materialIn:query',
+  WMS_MATERIAL_IN_CREATE: 'wms:materialIn:create',
+  WMS_MATERIAL_IN_UPDATE: 'wms:materialIn:update',
+  WMS_MATERIAL_IN_DELETE: 'wms:materialIn:delete',
+  WMS_MATERIAL_IN_CONFIRM: 'wms:materialIn:confirm',
+  WMS_MATERIAL_IN_CANCEL: 'wms:materialIn:cancel',
+
+  // 材料出库
+  WMS_MATERIAL_OUT_LIST: 'wms:materialOut:query',
+  WMS_MATERIAL_OUT_QUERY: 'wms:materialOut:query',
+  WMS_MATERIAL_OUT_CREATE: 'wms:materialOut:create',
+  WMS_MATERIAL_OUT_UPDATE: 'wms:materialOut:update',
+  WMS_MATERIAL_OUT_DELETE: 'wms:materialOut:delete',
+  WMS_MATERIAL_OUT_CONFIRM: 'wms:materialOut:confirm',
+  WMS_MATERIAL_OUT_CANCEL: 'wms:materialOut:cancel',
+
+  // 材料盘点
+  WMS_MATERIAL_CHECK_LIST: 'wms:materialCheck:query',
+  WMS_MATERIAL_CHECK_QUERY: 'wms:materialCheck:query',
+  WMS_MATERIAL_CHECK_CREATE: 'wms:materialCheck:create',
+  WMS_MATERIAL_CHECK_UPDATE: 'wms:materialCheck:update',
+  WMS_MATERIAL_CHECK_DELETE: 'wms:materialCheck:delete',
+  WMS_MATERIAL_CHECK_CONFIRM: 'wms:materialCheck:confirm',
+  WMS_MATERIAL_CHECK_CANCEL: 'wms:materialCheck:cancel',
+}
+
+export default PERM

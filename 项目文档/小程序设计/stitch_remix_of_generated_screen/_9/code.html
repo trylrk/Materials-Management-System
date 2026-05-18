@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#135bec",
+                        "background-light": "#f8f6f6",
+                        "background-dark": "#221610",
+                    },
+                    fontFamily: {
+                        "display": ["Public Sans", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<title>新增项目</title>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased">
+<div class="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+<header class="sticky top-0 z-10 flex items-center bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-4 border-b border-primary/10">
+<div class="flex items-center gap-3">
+<button class="flex size-10 items-center justify-center rounded-full hover:bg-primary/10 transition-colors">
+<span class="material-symbols-outlined text-slate-900 dark:text-slate-100">close</span>
+</button>
+</div>
+<h1 class="flex-1 text-center text-lg font-bold leading-tight tracking-tight">新增项目</h1>
+<div class="flex items-center justify-end">
+<button class="bg-primary hover:bg-primary/90 text-white px-5 py-2 rounded-full text-sm font-bold transition-all shadow-sm active:scale-95">
+                    保存
+                </button>
+</div>
+</header>
+<main class="flex-1 w-full max-w-2xl mx-auto px-4 py-8">
+<div class="space-y-6">
+<section class="flex flex-col gap-1.5">
+<label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">项目名称</label>
+<div class="relative group">
+<input class="w-full h-14 px-4 rounded-xl border border-primary/20 bg-white dark:bg-primary/5 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder="请输入项目名称" type="text" value="智能园区二期开发"/>
+</div>
+</section>
+<section class="flex flex-col gap-1.5">
+<label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">项目编号</label>
+<div class="relative group">
+<input class="w-full h-14 px-4 rounded-xl border border-primary/20 bg-white dark:bg-primary/5 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder="请输入项目编号" type="text" value="PJ-2023-088"/>
+</div>
+</section>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<section class="flex flex-col gap-1.5">
+<label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">项目负责人</label>
+<div class="relative group">
+<input class="w-full h-14 px-4 rounded-xl border border-primary/20 bg-white dark:bg-primary/5 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder="负责人姓名" type="text" value="陈经理"/>
+</div>
+</section>
+<section class="flex flex-col gap-1.5">
+<label class="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">联系电话</label>
+<div class="relative group">
+<input class="w-full h-14 px-4 rounded-xl border border-primary/20 bg-white dark:bg-primary/5 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500" placeholder="请输入电话号码" type="tel" value="13800138000"/>
+</div>
+</section>
+</div>
+<div class="mt-8 p-4 rounded-xl bg-primary/5 border border-dashed border-primary/20">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary mt-0.5" style="font-size: 20px;">info</span>
+<p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            请确保项目信息真实准确，保存后将进入审核阶段。如需批量导入，请在 PC 端管理后台操作。
+                        </p>
+</div>
+</div>
+</div>
+</main>
+<footer class="mt-auto p-8 text-center">
+<button class="text-slate-400 dark:text-slate-500 text-sm hover:text-primary transition-colors">
+                放弃编辑并返回
+            </button>
+</footer>
+</div>
+</body></html>

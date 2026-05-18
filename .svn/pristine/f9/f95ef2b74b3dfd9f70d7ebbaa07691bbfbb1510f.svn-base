@@ -1,0 +1,1137 @@
+﻿<template>
+  <view class="container">
+
+
+    <!-- Form Content -->
+    <scroll-view class="content" scroll-y>
+      <!-- Basic Info Section -->
+      <view class="section">
+        <view class="section-header">
+          <text class="section-title">基本信息</text>
+        </view>
+        <view class="card">
+          <view class="info-item">
+            <text class="info-label">盘点编号</text>
+            <text class="info-value">{{ formData.checkNo || '自动生成' }}</text>
+          </view>
+          <view class="info-item">
+            <text class="info-label">盘点日期</text>
+            <picker mode="date" @change="onDateChange">
+              <view class="picker-field">
+                <text class="picker-value">{{ formData.checkDate || '请选择日期' }}</text>
+                <uni-icons type="calendar" size="16" color="#94a3b8"></uni-icons>
+              </view>
+            </picker>
+          </view>
+          <view class="info-item">
+            <text class="info-label">所属项目</text>
+            <picker mode="selector" :value="projectIndex" :range="projectOptions" :range-key="'name'" @change="onProjectChange">
+              <view class="picker-field">
+                <text class="picker-value" :class="{ 'placeholder': !selectedProject }">{{ selectedProject && selectedProject.name ? selectedProject.name : '请选择项目' }}</text>
+                <uni-icons type="right" size="14" color="#94a3b8"></uni-icons>
+              </view>
+            </picker>
+          </view>
+          <view class="info-item" v-if="formData.creatorName">
+            <text class="info-label">盘点人</text>
+            <view class="info-value-row">
+              <view class="avatar-icon">
+                <uni-icons type="person" size="12" color="#2563eb"></uni-icons>
+              </view>
+              <text class="info-value">{{ formData.creatorName }}</text>
+            </view>
+          </view>
+          <view class="info-item">
+            <text class="info-label">备注</text>
+            <input 
+              class="remark-input" 
+              type="text" 
+              v-model="formData.remark" 
+              placeholder="请输入备注"
+              :disabled="!hasPermission('wms:productCheck:update')"
+            />
+          </view>
+        </view>
+      </view>
+
+      <!-- Product List Section -->
+      <view class="section">
+        <view class="section-header">
+          <view class="header-left">
+            <text class="section-title">产品列表</text>
+            <view class="count-badge" v-if="formData.items && formData.items.length > 0">
+              <text class="count-text">共 {{ formData.items.length }} 项</text>
+            </view>
+          </view>
+          <view class="add-btn" @click="handleAddProduct" v-if="hasPermission('wms:productCheck:update') && formData.projectId">
+            <uni-icons type="plus" size="14" color="#2563eb"></uni-icons>
+            <text class="add-text">添加盘点产品</text>
+          </view>
+        </view>
+
+        <view class="product-list" v-if="formData.items && formData.items.length > 0">
+          <view class="product-card" v-for="(item, index) in formData.items" :key="index">
+            <view class="card-header">
+              <view class="header-left">
+                <text class="product-name">{{ item.productName }}</text>
+                <view class="status-badge">
+                  <text class="status-text">在库</text>
+                </view>
+              </view>
+              <view class="delete-btn" @click="handleDeleteItem(index)" v-if="formData.items.length > 1 && hasPermission('wms:productCheck:update')">
+                <uni-icons type="trash" size="16" color="#ef4444"></uni-icons>
+              </view>
+            </view>
+            <view class="card-body">
+              <view class="info-row">
+                <text class="info-label">规格</text>
+                <text class="info-value-spec">
+                  <text v-if="item.spec1">{{ item.spec1 }}</text>
+                  <text v-if="item.spec2"> * {{ item.spec2 }}</text>
+                  <text v-if="item.spec3"> * {{ item.spec3 }}</text>
+                  <text v-if="!item.spec1 && !item.spec2 && !item.spec3">-</text>
+                </text>
+              </view>
+              <view class="quantity-row">
+                <view class="quantity-item">
+                  <text class="quantity-label">应有数量</text>
+                  <text class="quantity-value">{{ item.bookQty || 0 }}</text>
+                </view>
+                <view class="quantity-input-area">
+                  <text class="quantity-label">盘点数量</text>
+                  <input 
+                    class="quantity-input" 
+                    type="number" 
+                    v-model="item.actualQty" 
+                    placeholder="请输入"
+                    @input="onActualQtyInput(item)"
+                    :disabled="!hasPermission('wms:productCheck:update')"
+                  />
+                </view>
+              </view>
+              <view class="diff-row" v-if="item.diffQty !== undefined">
+                <text class="diff-label">差异</text>
+                <text
+                  class="diff-value"
+                  :class="item.diffQty > 0 ? 'diff-positive' : (item.diffQty < 0 ? 'diff-negative' : 'diff-zero')"
+                >
+                  {{ item.diffQty > 0 ? '+' : '' }}{{ item.diffQty }}
+                </text>
+              </view>
+              <view class="remark-row">
+                <text class="remark-label">备注</text>
+                <input 
+                  class="remark-input-item" 
+                  type="text" 
+                  v-model="item.remark" 
+                  placeholder="请输入备注"
+                  :disabled="!hasPermission('wms:productCheck:update')"
+                />
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="empty-products" v-else-if="formData.projectId" @click="handleAddProduct">
+          <view class="empty-icon-wrapper">
+            <uni-icons type="plus" size="24" color="#2563eb"></uni-icons>
+          </view>
+          <text class="empty-text">添加盘点产品</text>
+        </view>
+
+        <view class="empty-products" v-else>
+          <view class="empty-icon-wrapper">
+            <uni-icons type="search" size="24" color="#94a3b8"></uni-icons>
+          </view>
+          <text class="empty-text">请先选择项目</text>
+        </view>
+      </view>
+
+      <view class="bottom-spacer"></view>
+    </scroll-view>
+
+    <!-- Product Selection Modal -->
+    <view class="modal-mask" v-if="showProductModal" @click="closeProductModal"></view>
+    <view class="product-modal" v-if="showProductModal">
+      <view class="modal-header">
+        <text class="modal-title">选择产品</text>
+        <view class="modal-close" @click="closeProductModal">
+          <uni-icons type="close" size="18" color="#64748b"></uni-icons>
+        </view>
+      </view>
+      <scroll-view class="modal-content" scroll-y>
+        <view 
+          class="product-option" 
+          v-for="(product, pIndex) in productOptions" 
+          :key="product.id"
+          @click="selectProduct(pIndex)"
+        >
+          <view class="option-info">
+            <text class="option-name">{{ product.name }}</text>
+            <view class="option-specs" v-if="product.spec1 || product.spec2 || product.spec3">
+              <text class="option-spec" v-if="product.spec1">{{ product.spec1 }}</text>
+              <text class="option-spec" v-if="product.spec2">{{ product.spec2 }}</text>
+              <text class="option-spec" v-if="product.spec3">{{ product.spec3 }}</text>
+            </view>
+          </view>
+          <view class="option-arrow">
+            <uni-icons type="right" size="14" color="#cbd5e1"></uni-icons>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- Bottom Action -->
+    <view class="bottom-action" v-if="hasPermission('wms:productCheck:update')">
+      <button class="btn-save" @click="handleSave">保存</button>
+      <button class="btn-confirm" @click="handleConfirm">确认提交</button>
+    </view>
+  </view>
+</template>
+
+<script>
+import { getProductCheck, createProductCheck, updateProductCheck } from '@/api/wms/productCheck'
+import { getProjectSimpleList } from '@/api/wms/project'
+import { getProductSimpleList, getProductStockListByProject } from '@/api/wms/product'
+import { hasPerm } from '@/utils/permission.js'
+import store from '@/store/index.js'
+
+export default {
+  data() {
+    return {
+      id: null,
+      isEdit: false,
+      projectOptions: [],
+      projectIndex: -1,
+      selectedProject: null,
+      productOptions: [],
+      projectProductStockList: [],
+      showProductModal: false,
+      currentEditIndex: -1,
+      formData: {
+        checkNo: '',
+        checkDate: '',
+        projectId: null,
+        creatorName: '',
+        remark: '',
+        items: []
+      }
+    }
+  },
+  onLoad(options) {
+    if (options.id) {
+      this.id = parseInt(options.id)
+      this.isEdit = true
+      this.loadData()
+    } else {
+      this.initForm()
+    }
+    this.loadProjects()
+    this.loadProducts()
+    this.loadUserInfo()
+  },
+  methods: {
+    hasPermission(permission) {
+      return hasPerm(permission)
+    },
+    
+    initForm() {
+      const now = new Date()
+      const hours = String(now.getHours()).padStart(2, '0')
+      const minutes = String(now.getMinutes()).padStart(2, '0')
+      const seconds = String(now.getSeconds()).padStart(2, '0')
+      this.formData.checkDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${hours}:${minutes}:${seconds}`
+      this.formData.remark = ''
+      this.formData.items = []
+    },
+    
+    loadUserInfo() {
+      const userInfo = store.getters?.userInfo
+      if (userInfo) {
+        this.formData.creatorName = userInfo.nickname || userInfo.name || '未知'
+      }
+    },
+    
+    async loadProjects() {
+      try {
+        uni.showLoading({ title: '加载中...' })
+        const res = await getProjectSimpleList()
+        const data = res.data || res || []
+        this.projectOptions = data
+      } catch (error) {
+        console.error('加载项目列表失败:', error)
+        uni.showToast({ title: '加载项目失败', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    },
+    
+    async loadProducts() {
+      try {
+        const res = await getProductSimpleList()
+        const data = res.data || res
+        this.productOptions = Array.isArray(data) ? data : []
+      } catch (error) {
+        console.error('加载产品失败:', error)
+        uni.showToast({ title: '加载产品失败', icon: 'none' })
+      }
+    },
+    
+    async loadData() {
+      try {
+        uni.showLoading({ title: '加载中...' })
+        const res = await getProductCheck(this.id)
+        const data = res.data || res
+        
+        this.formData = {
+          checkNo: data.checkNo,
+          checkDate: data.checkDate ? this.formatDate(data.checkDate) : '',
+          projectId: data.projectId,
+          creatorName: data.creatorName,
+          remark: data.remark || '',
+          items: (data.items || []).map(item => ({
+            productId: item.productId,
+            productName: item.productName,
+            spec1: item.spec1,
+            spec2: item.spec2,
+            spec3: item.spec3,
+            unitName: item.unitName,
+            bookQty: item.bookQty || 0,
+            actualQty: item.actualQty || 0,
+            remark: item.remark || '',
+            diffQty: (item.actualQty || 0) - (item.bookQty || 0)
+          }))
+        }
+        
+        this.projectIndex = this.projectOptions.findIndex(p => p.id === data.projectId)
+        this.selectedProject = this.projectOptions[this.projectIndex]
+        
+        if (this.formData.projectId) {
+          await this.loadProjectProductStock()
+        }
+      } catch (error) {
+        console.error('加载失败:', error)
+        uni.showToast({ title: '加载失败', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    },
+    
+    formatDate(date) {
+      if (!date) return ''
+      const d = new Date(date)
+      const hours = String(d.getHours()).padStart(2, '0')
+      const minutes = String(d.getMinutes()).padStart(2, '0')
+      const seconds = String(d.getSeconds()).padStart(2, '0')
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${hours}:${minutes}:${seconds}`
+    },
+    
+    handleBack() {
+      uni.navigateBack()
+    },
+    
+    onDateChange(e) {
+      const date = e.detail.value
+      const now = new Date()
+      const hours = String(now.getHours()).padStart(2, '0')
+      const minutes = String(now.getMinutes()).padStart(2, '0')
+      const seconds = String(now.getSeconds()).padStart(2, '0')
+      this.formData.checkDate = `${date} ${hours}:${minutes}:${seconds}`
+    },
+    
+    onProjectChange(e) {
+      const index = e.detail.value
+      this.projectIndex = index
+      this.selectedProject = this.projectOptions[index]
+      this.formData.projectId = this.selectedProject ? this.selectedProject.id : null
+      console.log('项目变更, projectId:', this.formData.projectId)
+      this.formData.items = []
+      
+      if (this.formData.projectId) {
+        console.log('准备加载项目产品')
+        this.loadProjectProductStock()
+      }
+    },
+    
+    async loadProjectProductStock() {
+      try {
+        uni.showLoading({ title: '加载产品...' })
+        console.log('开始加载项目产品库存, projectId:', this.formData.projectId)
+        const res = await getProductStockListByProject(this.formData.projectId)
+        console.log('原始响应:', res)
+        
+        if (res.statusCode === 404 || !res.data) {
+          console.warn('API返回404或无数据，使用产品列表替代')
+          const allProductsRes = await getProductSimpleList()
+          const allProducts = allProductsRes.data || allProductsRes || []
+          this.productOptions = allProducts.map(item => ({
+            id: item.id,
+            name: item.name,
+            spec1: item.spec1,
+            spec2: item.spec2,
+            spec3: item.spec3,
+            stockQty: item.stockQty || 0
+          }))
+        } else {
+          const data = res.data || res || []
+          console.log('处理后的数据:', data)
+          this.projectProductStockList = Array.isArray(data) ? data : []
+          console.log('项目产品库存列表:', this.projectProductStockList)
+          
+          this.productOptions = this.projectProductStockList.map(item => ({
+            id: item.productId,
+            name: item.productName,
+            spec1: item.spec1,
+            spec2: item.spec2,
+            spec3: item.spec3,
+            stockQty: item.stockQty || 0
+          }))
+          console.log('产品选项列表:', this.productOptions)
+        }
+      } catch (error) {
+        console.error('加载项目产品库存失败:', error)
+        console.log('使用产品列表替代')
+        try {
+          const allProductsRes = await getProductSimpleList()
+          const allProducts = allProductsRes.data || allProductsRes || []
+          this.productOptions = allProducts.map(item => ({
+            id: item.id,
+            name: item.name,
+            spec1: item.spec1,
+            spec2: item.spec2,
+            spec3: item.spec3,
+            stockQty: 0
+          }))
+          uni.showToast({ title: '已加载产品列表（库存数据暂不可用）', icon: 'none' })
+        } catch (fallbackError) {
+          console.error('加载产品列表也失败:', fallbackError)
+          uni.showToast({ title: '加载产品失败', icon: 'none' })
+          this.productOptions = []
+        }
+      } finally {
+        uni.hideLoading()
+      }
+    },
+    
+    async handleAddProduct() {
+      if (!this.formData.projectId) {
+        uni.showToast({ title: '请先选择项目', icon: 'none' })
+        return
+      }
+      
+      if (this.productOptions.length === 0) {
+        uni.showToast({ title: '该项目下暂无产品', icon: 'none' })
+        return
+      }
+      
+      const selectedProductIds = this.formData.items.map(item => item.productId).filter(id => id)
+      const availableProducts = this.productOptions.filter(p => !selectedProductIds.includes(p.id))
+      
+      if (availableProducts.length === 0) {
+        uni.showToast({ title: '所有产品已添加', icon: 'none' })
+        return
+      }
+      
+      this.currentEditIndex = this.formData.items.length
+      this.formData.items.push({
+        productId: null,
+        productName: '',
+        spec1: '',
+        spec2: '',
+        spec3: '',
+        unitName: '',
+        bookQty: 0,
+        actualQty: 0,
+        remark: '',
+        diffQty: 0
+      })
+      
+      this.showProductModal = true
+    },
+    
+    closeProductModal() {
+      this.showProductModal = false
+      if (this.currentEditIndex >= 0 && this.formData.items[this.currentEditIndex] && !this.formData.items[this.currentEditIndex].productId) {
+        this.formData.items.splice(this.currentEditIndex, 1)
+      }
+      this.currentEditIndex = -1
+    },
+    
+    selectProduct(pIndex) {
+      const product = this.productOptions[pIndex]
+      const stockInfo = this.projectProductStockList.find(item => item.productId === product.id)
+      
+      if (this.currentEditIndex >= 0) {
+        this.formData.items[this.currentEditIndex] = {
+          productId: product.id,
+          productName: product.name,
+          spec1: product.spec1 || '',
+          spec2: product.spec2 || '',
+          spec3: product.spec3 || '',
+          unitName: stockInfo?.unitName || product.unitName || '',
+          bookQty: stockInfo?.stockQty || product.stockQty || 0,
+          actualQty: stockInfo?.stockQty || product.stockQty || 0,
+          remark: '',
+          diffQty: 0
+        }
+        this.showProductModal = false
+        this.currentEditIndex = -1
+        uni.showToast({ title: '添加成功', icon: 'success' })
+      }
+    },
+    
+    onActualQtyInput(item) {
+      const actualQty = parseFloat(item.actualQty) || 0
+      const bookQty = parseFloat(item.bookQty) || 0
+      item.diffQty = actualQty - bookQty
+    },
+    
+    getDiffClass(diff) {
+      if (diff > 0) return 'diff-positive'
+      if (diff < 0) return 'diff-negative'
+      return 'diff-zero'
+    },
+    
+    handleDeleteItem(index) {
+      if (this.formData.items.length > 1) {
+        uni.showModal({
+          title: '提示',
+          content: '确定要删除该产品吗？',
+          success: (res) => {
+            if (res.confirm) {
+              this.formData.items.splice(index, 1)
+            }
+          }
+        })
+      }
+    },
+    
+    async handleSave() {
+      await this.submitForm(false)
+    },
+    
+    async handleConfirm() {
+      await this.submitForm(true)
+    },
+    
+    async submitForm(confirm) {
+      if (!this.formData.checkDate) {
+        uni.showToast({ title: '请选择盘点日期', icon: 'none' })
+        return
+      }
+      
+      if (!this.formData.projectId) {
+        uni.showToast({ title: '请选择所属项目', icon: 'none' })
+        return
+      }
+      
+      if (!this.formData.items || this.formData.items.length === 0) {
+        uni.showToast({ title: '请添加盘点产品', icon: 'none' })
+        return
+      }
+      
+      for (let i = 0; i < this.formData.items.length; i++) {
+        const item = this.formData.items[i]
+        if (!item.productId) {
+          uni.showToast({ title: `第${i + 1}行请选择产品`, icon: 'none' })
+          return
+        }
+        if (item.actualQty < 0) {
+          uni.showToast({ title: `第${i + 1}行实际数量必须大于等于0`, icon: 'none' })
+          return
+        }
+      }
+      
+      try {
+        uni.showLoading({ title: '提交中...' })
+        
+        const data = {
+          checkDate: this.formData.checkDate,
+          projectId: this.formData.projectId,
+          remark: this.formData.remark || '',
+          items: this.formData.items.map(item => ({
+            productId: item.productId,
+            bookQty: item.bookQty || 0,
+            actualQty: item.actualQty,
+            remark: item.remark || ''
+          }))
+        }
+        
+        if (confirm) {
+          data.status = 1
+        }
+        
+        if (this.id) {
+          data.id = this.id
+          await updateProductCheck(data)
+        } else {
+          await createProductCheck(data)
+        }
+        
+        uni.showToast({ title: '提交成功', icon: 'success' })
+        setTimeout(() => {
+          uni.navigateBack()
+        }, 1500)
+      } catch (error) {
+        console.error('提交失败:', error)
+        uni.showToast({ title: '提交失败', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    }
+  }
+}
+</script>
+
+<style scoped>
+.container {
+  min-height: 100vh;
+  background-color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header-left {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.header-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.header-right {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.content {
+  flex: 1;
+  height: 0;
+  padding-bottom: 100px;
+}
+
+.section {
+  padding: 16px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #64748b;
+  letter-spacing: 0.5px;
+}
+
+.count-badge {
+  background-color: rgba(37, 99, 235, 0.1);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.count-text {
+  font-size: 11px;
+  font-weight: 500;
+  color: #2563eb;
+}
+
+.add-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background-color: rgba(37, 99, 235, 0.05);
+  border-radius: 8px;
+}
+
+.add-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563eb;
+}
+
+.card {
+  background-color: #fff;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.info-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.info-item:first-child {
+  padding-top: 0;
+}
+
+.info-label {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.info-value {
+  font-size: 15px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.info-value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.remark-input {
+  font-size: 15px;
+  color: #0f172a;
+  text-align: right;
+}
+
+.avatar-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: rgba(37, 99, 235, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.picker-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+
+.picker-value {
+  font-size: 15px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.picker-value.placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.product-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.product-card {
+  width: calc(50% - 6px);
+  background-color: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.product-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.status-badge {
+  background-color: rgba(16, 185, 129, 0.1);
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 6px;
+  flex-shrink: 0;
+}
+
+.status-text {
+  font-size: 10px;
+  font-weight: 600;
+  color: #059669;
+}
+
+.delete-btn {
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.card-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.info-label {
+  font-size: 11px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.info-value-spec,
+.info-value-project {
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60%;
+  text-align: right;
+}
+
+.quantity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.quantity-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quantity-label {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.quantity-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.quantity-input-area {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quantity-input {
+  width: 70px;
+  height: 28px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 0 8px;
+  font-size: 14px;
+  text-align: center;
+  background-color: #fff;
+}
+
+.diff-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.diff-label {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-right: 8px;
+}
+
+.diff-value {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.remark-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+
+.remark-label {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.remark-input-item {
+  flex: 1;
+  margin-left: 12px;
+  height: 32px;
+  padding: 0 10px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: right;
+}
+
+.quantity-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.diff-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+
+.diff-label {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.diff-value {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.diff-positive {
+  color: #16a34a;
+}
+
+.diff-negative {
+  color: #dc2626;
+}
+
+.diff-zero {
+  color: #64748b;
+}
+
+.empty-products {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background-color: #fff;
+  border: 2px dashed #e2e8f0;
+  border-radius: 16px;
+  margin-top: 12px;
+}
+
+.empty-products:active {
+  background-color: #f8fafc;
+  border-color: #2563eb;
+}
+
+.empty-icon-wrapper {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: rgba(37, 99, 235, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.empty-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.bottom-spacer {
+  height: 80px;
+}
+
+.bottom-action {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 12px;
+  z-index: 100;
+}
+
+.btn-save,
+.btn-confirm {
+  flex: 1;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-save {
+  background-color: #fff;
+  color: #2563eb;
+  border: 2px solid #2563eb;
+}
+
+.btn-confirm {
+  flex: 2;
+  background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 200;
+}
+
+.product-modal {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: 70vh;
+  background-color: #ffffff;
+  border-radius: 24rpx 24rpx 0 0;
+  z-index: 201;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.modal-close {
+  padding: 8rpx;
+}
+
+.modal-content {
+  max-height: calc(70vh - 100rpx);
+  padding: 16rpx 0;
+}
+
+.product-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 32rpx;
+}
+
+.product-option:active {
+  background-color: #f8fafc;
+}
+
+.option-info {
+  flex: 1;
+}
+
+.option-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #0f172a;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.option-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.option-spec {
+  font-size: 22rpx;
+  color: #64748b;
+  background-color: #f8fafc;
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+}
+</style>

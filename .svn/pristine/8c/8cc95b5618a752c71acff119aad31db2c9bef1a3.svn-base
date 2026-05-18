@@ -1,0 +1,102 @@
+# 数据库变更记录
+
+## [2026-04-20]
+- 修改：`zn_wms_product.total_stock` 字段精度由 `decimal(12,2)` 提升至 `decimal(18,3)`
+- 修改：`zn_wms_product_stock.stock_qty` 字段精度由 `decimal(12,2)` 提升至 `decimal(18,3)`
+- 修改：`zn_wms_product_material.unit_qty` 字段精度由 `decimal(12,3)` 提升至 `decimal(18,3)` (保持一致性)
+- 目的：修复用户反馈的带小数数量保存不正确的问题，统一物料精度为 3 位小数。
+- 涉及表：`zn_wms_product`, `zn_wms_product_stock`, `zn_wms_product_material`
+
+## [2026-04-17]
+- 新增：材料盘点功能对应的表 (`zn_wms_material_check`, `zn_wms_material_check_item`)
+- 新增：材料盘点功能菜单及权限按钮 (`wms:materialCheck:list/query/create/update/delete/export/confirm/cancel`)
+- 影响范围：物资管理 -> 材料库管理 -> 材料盘点
+- 涉及表：`zn_wms_material_check`, `zn_wms_material_check_item`, `system_menu`, `system_role_menu`
+
+- 新增：材料出库功能菜单及权限按钮 (`wms:materialOut:list/query/create/update/delete/export/confirm/cancel`)
+- 影响范围：物资管理 -> 材料库管理 -> 材料出库
+- 涉及表：`system_menu`, `system_role_menu`
+
+
+## 2026-04-14 - 材料模块及材料入库模块初始化
+- 新增 `zn_wms_material`、`zn_wms_material_stock` 表
+- 插入 `wms:material:*` 菜单权限
+- 插入 `wms:materialIn:*` 菜单权限（含查询、新增、修改、删除、确认、作废、导出），并分配给租户超管
+- 同步约束：四层权限设计（DB菜单/后端注解/前端权限/小程序权限) 保持一致
+## 2026-04-01
+
+### 1) 新增出库申请表
+
+- 新增表：`zn_wms_product_out`
+- 用途：出库申请管理，记录出库申请的基本信息，包括出库单号、关联项目、出库类型、出库状态、申请人、审核人等
+- 说明：表结构以 `项目文档/SQL脚本/product_out_table.sql` 为准
+
+### 2) 新增出库申请明细表
+
+- 新增表：`zn_wms_product_out_item`
+- 用途：出库申请明细，记录每个出库申请包含的产品明细，包括产品、数量、账面库存等
+- 说明：表结构以 `项目文档/SQL脚本/product_out_table.sql` 为准
+
+### 3) 菜单补充：出库申请管理
+
+- 变更表：`system_menu`
+- 新增菜单：子菜单"物资管理" -> "出库申请" + 按钮权限（查询/新增/修改/删除/提交/审核/出库/完成）
+- 说明：待实施，需要手动添加菜单
+
+### 4) 功能说明：我的项目 - 出库申请
+
+- 功能描述：在项目列表页面新增"出库申请"按钮，支持对指定项目提交出库申请
+- 前端管理端：
+  - 页面路径：`/src/views/wms/productOut/index.vue`
+  - 表单路径：`/src/views/wms/productOut/ProductOutForm.vue`
+  - API接口：`/src/api/wms/productOut/index.ts`
+- 小程序端：
+  - 页面路径：`/pages/productOut/form.vue`
+  - API接口：`/api/wms/productOut.js`
+
+### 5) 新增产品表
+
+- 新增表：`zn_wms_product`
+- 用途：产品基础信息与总库存（冗余字段），产品库存按项目维度保存
+- 说明：表结构以 `项目文档/6数据库设计.md` 与 `项目文档/SQL脚本/最新脚本.sql` 为准
+
+### 2) 新增产品库存明细表
+
+- 新增表：`zn_wms_product_stock`
+- 用途：产品库存明细，按项目维度保存，`project_id=0` 代表未分配项目库存
+- 说明：表结构以 `项目文档/6数据库设计.md` 与 `项目文档/SQL脚本/最新脚本.sql` 为准
+
+### 3) 新增产品-材料BOM关系表
+
+- 新增表：`zn_wms_product_material`
+- 用途：产品与材料的BOM关系，用于材料出库时按产品领料
+- 说明：表结构以 `项目文档/6数据库设计.md` 与 `项目文档/SQL脚本/最新脚本.sql` 为准
+
+### 4) 菜单补充：产品库管理
+
+- 变更表：`system_menu`
+- 新增菜单：子菜单"产品库管理" -> "产品列表" + 按钮权限（查询/新增/修改/删除/导出/分配库存/BOM维护）
+
+## 2026-03-27
+
+### 5) 新增单位表
+
+- 新增表：`zn_wms_unit`
+- 用途：单位管理（产品/材料/工具单位选择）
+- 说明：表结构以 `项目文档/6数据库设计.md` 与 `项目文档/SQL脚本/最新脚本.sql` 为准
+
+### 6) 菜单初始化
+
+- 变更表：`system_menu`
+- 新增菜单：顶级"物资管理" + 子菜单"单位管理" + 单位管理按钮权限（查询/新增/修改/删除/导出）
+
+### 7) 新增项目表
+
+- 新增表：`zn_wms_project`
+- 用途：项目管理（产品库存维度、项目出库等业务归属）
+- 说明：表结构以 `项目文档/6数据库设计.md` 与 `项目文档/SQL脚本/最新脚本.sql` 为准
+
+### 8) 菜单补充：项目管理
+
+- 变更表：`system_menu`
+- 新增菜单：子菜单"项目管理" + 项目管理按钮权限（查询/新增/修改/删除/结束/导出）

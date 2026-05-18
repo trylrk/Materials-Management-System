@@ -1,0 +1,267 @@
+{
+  "pages": [{
+    "path": "pages/index",
+    "style": {
+      "navigationBarTitleText": "芋道移动端框架",
+      "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/login",
+    "style": {
+      "navigationBarTitleText": "登录"
+    }
+  }, {
+    "path": "pages/work/index",
+    "style": {
+      "navigationBarTitleText": "工作台"
+    }
+  }, {
+    "path": "pages/mine/index",
+    "style": {
+      "navigationBarTitleText": "我的"
+    }
+  }, {
+    "path": "pages/mine/avatar/index",
+    "style": {
+      "navigationBarTitleText": "修改头像"
+    }
+  }, {
+    "path": "pages/mine/info/index",
+    "style": {
+      "navigationBarTitleText": "个人信息"
+    }
+  }, {
+    "path": "pages/mine/info/edit",
+    "style": {
+      "navigationBarTitleText": "编辑资料"
+    }
+  }, {
+    "path": "pages/mine/pwd/index",
+    "style": {
+      "navigationBarTitleText": "修改密码"
+    }
+  }, {
+    "path": "pages/mine/setting/index",
+    "style": {
+      "navigationBarTitleText": "应用设置"
+    }
+  }, {
+    "path": "pages/mine/help/index",
+    "style": {
+      "navigationBarTitleText": "常见问题"
+    }
+  }, {
+    "path": "pages/mine/about/index",
+    "style": {
+      "navigationBarTitleText": "关于我们"
+    }
+  }, {
+    "path": "pages/common/webview/index",
+    "style": {
+      "navigationBarTitleText": "浏览网页"
+    }
+  }, {
+    "path": "pages/common/textview/index",
+    "style": {
+      "navigationBarTitleText": "浏览文本"
+    }
+  }, {
+    "path": "pages/project/allProject",
+    "style": {
+      "navigationBarTitleText": "项目列表"
+    }
+  }, {
+    "path": "pages/project/MyProject",
+    "style": {
+      "navigationBarTitleText": "我的项目"
+    }
+  }, {
+    "path": "pages/project/form",
+    "style": {
+      "navigationBarTitleText": "项目表单"
+    }
+  }, {
+    "path": "pages/project/list",
+    "style": {
+      "navigationBarTitleText": "项目列表"
+    }
+  }, {
+    "path": "pages/productOut/form",
+    "style": {
+      "navigationBarTitleText": "申请出库"
+    }
+  }, {
+    "path": "pages/productOut/list",
+    "style": {
+      "navigationBarTitleText": "确认出库"
+    }
+  }, {
+    "path": "pages/productIn/form",
+    "style": {
+      "navigationBarTitleText": "产品入库"
+    }
+  }, {
+    "path": "pages/productIn/list",
+    "style": {
+      "navigationBarTitleText": "入库记录"
+    }
+  }, {
+    "path": "pages/productIn/detail",
+    "style": {
+      "navigationBarTitleText": "入库详情"
+    }
+  }, {
+    "path": "pages/product/stock",
+    "style": {
+      "navigationBarTitleText": "库存管理"
+    }
+  }, {
+    "path": "pages/product/create",
+    "style": {
+      "navigationBarTitleText": "添加产品"
+    }
+  }, {
+    "path": "pages/productCheck/list",
+    "style": {
+      "navigationBarTitleText": "产品盘点列表"
+    }
+  }, {
+    "path": "pages/productCheck/form",
+    "style": {
+      "navigationBarTitleText": "产品盘点"
+    }
+  }, {
+    "path": "pages/material/stock",
+    "style": {
+      "navigationBarTitleText": "材料库存",
+      "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialIn/index",
+    "style": {
+      "navigationBarTitleText": "材料入库",
+      "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialIn/detail",
+    "style": {
+      "navigationBarTitleText": "入库详情",
+	  "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialIn/form",
+    "style": {
+      "navigationBarTitleText": "材料入库录入",
+	  "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialOut/index",
+    "style": {
+      "navigationBarTitleText": "材料出库",
+      "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialOut/detail",
+    "style": {
+      "navigationBarTitleText": "出库详情",
+	  "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialOut/form",
+    "style": {
+      "navigationBarTitleText": "材料出库录入",
+	  "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialCheck/index",
+    "style": {
+      "navigationBarTitleText": "材料盘点",
+      "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialCheck/detail",
+    "style": {
+      "navigationBarTitleText": "盘点详情",
+	  "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/materialCheck/form",
+    "style": {
+      "navigationBarTitleText": "材料盘点录入",
+	  "navigationStyle": "custom"
+    }
+  }, {
+    "path": "pages/tool/list",
+    "style": {
+      "navigationBarTitleText": "工具列表",
+      "navigationStyle": "custom"
+    }
+  },
+  {
+    "path": "pages/tool/borrow",
+    "style": {
+      "navigationBarTitleText": "工具借出",
+      "navigationStyle": "custom"
+    }
+  },
+  {
+    "path": "pages/tool/return",
+    "style": {
+      "navigationBarTitleText": "工具借用记录",
+      "navigationStyle": "custom"
+    }
+  },
+  {
+    "path": "pages/tool/returnForm",
+    "style": {
+      "navigationBarTitleText": "工具归还",
+      "navigationStyle": "custom"
+    }
+  },
+  {
+    "path": "pages/tool/toolForm",
+    "style": {
+      "navigationBarTitleText": "新增工具",
+      "navigationStyle": "custom"
+    }
+  },
+  {
+  	"path" : "pages/Remind/Remind",
+  	"style" : 
+  	{
+  		"navigationBarTitleText" : "",
+		"navigationStyle": "custom"
+  	}
+  },
+  {
+  	"path" : "pages/Remind/form",
+  	"style" : 
+  	{
+  		"navigationBarTitleText" : "",
+		"navigationStyle": "custom"
+  	}
+  }],
+  "tabBar": {
+    "color": "#94a3b8",
+    "selectedColor": "#135bec",
+    "borderStyle": "white",
+    "backgroundColor": "#ffffff",
+    "list": [{
+        "pagePath": "pages/index",
+        "iconPath": "static/images/tabbar/home.png",
+        "selectedIconPath": "static/images/tabbar/home_.png",
+        "text": "首页"
+      }, {
+        "pagePath": "pages/mine/index",
+        "iconPath": "static/images/tabbar/mine.png",
+        "selectedIconPath": "static/images/tabbar/mine_.png",
+        "text": "我的"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "RuoYi",
+    "navigationBarBackgroundColor": "#FFFFFF"
+  }
+}
