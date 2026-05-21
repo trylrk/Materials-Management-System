@@ -30,4 +30,6 @@ public class WmsProductCheckItemDO extends TenantBaseDO {
 
     private Integer status;
 
+    private String stockDetails;
+
 }

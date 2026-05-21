@@ -59,15 +59,13 @@
             <view class="form-grid">
               <view class="form-section grid-item">
                 <text class="section-label">项目负责人</text>
-                <view class="input-box">
-                  <picker @change="onUserChange" :value="userIndex" :range="userList" range-key="nickname">
-                    <view class="picker-content">
-                      <text :class="['picker-text', !formData.managerName ? 'input-placeholder' : '']">
-                        {{ formData.managerName || '请选择负责人' }}
-                      </text>
-                      <uni-icons type="right" size="16" color="#94a3b8"></uni-icons>
-                    </view>
-                  </picker>
+                <view class="input-box" @click="openManagerModal">
+                  <view class="picker-content">
+                    <text :class="['picker-text', !formData.managerName ? 'input-placeholder' : '']">
+                      {{ formData.managerName || '请选择负责人' }}
+                    </text>
+                    <text class="arrow-icon-text">›</text>
+                  </view>
                 </view>
               </view>
 
@@ -161,6 +159,35 @@
       <view class="bottom-action secondary" @click="handleBack">取消</view>
       <button class="bottom-action primary" @click="handleSave" :loading="saving">保存</button>
     </view>
+
+    <view class="modal-mask" v-if="showManagerModal" @click="closeManagerModal"></view>
+    <view class="modal-body manager-picker-modal" v-if="showManagerModal">
+      <view class="modal-header">
+        <text class="modal-title">选择负责人</text>
+        <view class="modal-close" @click="closeManagerModal">
+          <text class="close-icon-text">✕</text>
+        </view>
+      </view>
+      <view class="search-box">
+        <text class="search-icon-text">🔍</text>
+        <input class="modal-search-input" v-model="managerSearchKeyword" placeholder="输入名称搜索" />
+      </view>
+      <scroll-view scroll-y class="modal-scroll">
+        <view
+          class="manager-option"
+          v-for="user in filteredManagers"
+          :key="user.id"
+          @click="selectManager(user)"
+        >
+          <view class="option-info">
+            <text class="option-name">{{ user.nickname }}</text>
+            <text class="option-desc" v-if="user.mobile">{{ user.mobile }}</text>
+          </view>
+          <text class="option-arrow">›</text>
+        </view>
+        <view v-if="filteredManagers.length === 0" class="no-result">无匹配结果</view>
+      </scroll-view>
+    </view>
   </view>
 </template>
 
@@ -188,12 +215,21 @@ export default {
       },
       originalFormData: null,
       userList: [],
-      userIndex: -1
+      userIndex: -1,
+      showManagerModal: false,
+      managerSearchKeyword: ''
     }
   },
   computed: {
     isFinishedProject() {
       return this.isEdit && Number(this.formData.projectStatus) === 1
+    },
+    filteredManagers() {
+      if (!this.managerSearchKeyword) return this.userList
+      const keyword = this.managerSearchKeyword.toLowerCase()
+      return this.userList.filter(u =>
+        u.nickname.toLowerCase().includes(keyword)
+      )
     }
   },
   onLoad(options) {
@@ -266,15 +302,23 @@ export default {
       }
     },
 
-    onUserChange(e) {
-      const index = e.detail.value
-      this.userIndex = index
-      const selectedUser = this.userList[index]
-      this.formData.managerName = selectedUser.nickname
-      this.formData.managerId = selectedUser.id
-      if (selectedUser.mobile && !this.formData.managerPhone) {
-        this.formData.managerPhone = selectedUser.mobile
+    openManagerModal() {
+      if (this.isFinishedProject) return
+      this.managerSearchKeyword = ''
+      this.showManagerModal = true
+    },
+
+    closeManagerModal() {
+      this.showManagerModal = false
+    },
+
+    selectManager(user) {
+      this.formData.managerName = user.nickname
+      this.formData.managerId = user.id
+      if (user.mobile && !this.formData.managerPhone) {
+        this.formData.managerPhone = user.mobile
       }
+      this.closeManagerModal()
     },
 
     formatDateToString(timestamp) {
@@ -667,5 +711,134 @@ textarea[disabled] {
   .grid-item {
     width: 100%;
   }
+}
+
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+}
+
+.modal-body {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: 80vh;
+  background-color: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+}
+
+.manager-picker-modal {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32rpx;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.modal-close {
+  padding: 8rpx;
+}
+
+.close-icon-text {
+  font-size: 36rpx;
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 32rpx;
+  gap: 16rpx;
+}
+
+.search-icon-text {
+  font-size: 32rpx;
+  flex-shrink: 0;
+}
+
+.modal-search-input {
+  flex: 1;
+  height: 72rpx;
+  background-color: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: #1e293b;
+  box-sizing: border-box;
+}
+
+.modal-scroll {
+  flex: 1;
+  max-height: 60vh;
+}
+
+.manager-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 32rpx;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+
+.manager-option:active {
+  background-color: #f8fafc;
+}
+
+.option-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.option-name {
+  font-size: 28rpx;
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.option-desc {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+
+.option-arrow {
+  font-size: 40rpx;
+  color: #94a3b8;
+  line-height: 1;
+}
+
+.no-result {
+  padding: 60rpx 32rpx;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 28rpx;
+}
+
+.arrow-icon-text {
+  font-size: 40rpx;
+  color: #94a3b8;
+  line-height: 1;
 }
 </style>

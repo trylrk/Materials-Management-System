@@ -107,24 +107,52 @@ var render = function () {
   var g0 = _vm.formData.items && _vm.formData.items.length > 0
   var g1 = g0 ? _vm.formData.items.length : null
   var m2 = _vm.hasPermission("wms:productCheck:update")
-  var m3 = _vm.hasPermission("wms:productCheck:update")
   var m4 = _vm.hasPermission("wms:productCheck:update")
-  var l0 = _vm.__map(_vm.formData.items, function (item, index) {
+  var l1 = _vm.__map(_vm.formData.items, function (item, index) {
     var $orig = _vm.__get_orig(item)
+    var m3 = _vm.getItemActualQty(item, index)
     var g2 = _vm.expandedItems.includes(index)
     var g3 = _vm.expandedItems.includes(index)
     var g4 = _vm.expandedItems.includes(index) && item.productId
+    var g5 =
+      g4 && !_vm.loadingStockDetail[index]
+        ? _vm.stockDetailData[index] && _vm.stockDetailData[index].length > 0
+        : null
+    var l0 =
+      g4 && !_vm.loadingStockDetail[index] && g5
+        ? _vm.__map(_vm.stockDetailData[index], function (stock, sIndex) {
+            var $orig = _vm.__get_orig(stock)
+            var m5 = _vm.hasPermission("wms:productCheck:update")
+            var m6 = m5 ? _vm.hasPermission("wms:productCheck:update") : null
+            var m7 = _vm.hasPermission("wms:productCheck:update")
+            var m8 = _vm.hasPermission("wms:productCheck:update")
+            var m9 = m8 ? _vm.hasPermission("wms:productCheck:update") : null
+            var m10 = _vm.getStockDiffText(stock)
+            return {
+              $orig: $orig,
+              m5: m5,
+              m6: m6,
+              m7: m7,
+              m8: m8,
+              m9: m9,
+              m10: m10,
+            }
+          })
+        : null
     return {
       $orig: $orig,
+      m3: m3,
       g2: g2,
       g3: g3,
       g4: g4,
+      g5: g5,
+      l0: l0,
     }
   })
-  var g5 = _vm.formData.items && _vm.formData.items.length === 0
-  var m5 = _vm.hasPermission("wms:productCheck:update")
-  var m6 = _vm.hasPermission("wms:productCheck:update")
-  var m7 = m6 ? _vm.hasPermission("wms:productCheck:confirm") : null
+  var g6 = _vm.formData.items && _vm.formData.items.length === 0
+  var m11 = _vm.hasPermission("wms:productCheck:update")
+  var m12 = _vm.hasPermission("wms:productCheck:update")
+  var m13 = m12 ? _vm.hasPermission("wms:productCheck:confirm") : null
   _vm.$mp.data = Object.assign(
     {},
     {
@@ -134,13 +162,12 @@ var render = function () {
         g0: g0,
         g1: g1,
         m2: m2,
-        m3: m3,
         m4: m4,
-        l0: l0,
-        g5: g5,
-        m5: m5,
-        m6: m6,
-        m7: m7,
+        l1: l1,
+        g6: g6,
+        m11: m11,
+        m12: m12,
+        m13: m13,
       },
     }
   )
@@ -185,6 +212,7 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.default = void 0;
 var _regenerator = _interopRequireDefault(__webpack_require__(/*! @babel/runtime/regenerator */ 57));
+var _toConsumableArray2 = _interopRequireDefault(__webpack_require__(/*! @babel/runtime/helpers/toConsumableArray */ 18));
 var _defineProperty2 = _interopRequireDefault(__webpack_require__(/*! @babel/runtime/helpers/defineProperty */ 11));
 var _asyncToGenerator2 = _interopRequireDefault(__webpack_require__(/*! @babel/runtime/helpers/asyncToGenerator */ 59));
 var _productCheck = __webpack_require__(/*! @/api/wms/productCheck */ 310);
@@ -321,7 +349,7 @@ var _default = {
                   checkDate: data.checkDate ? _this2.formatDate(data.checkDate) : '',
                   creatorName: data.creatorName,
                   remark: data.remark || '',
-                  items: (data.items || []).map(function (item) {
+                  items: (data.items || []).map(function (item, index) {
                     return {
                       productId: item.productId,
                       productName: item.productName,
@@ -332,30 +360,32 @@ var _default = {
                       bookQty: item.bookQty || 0,
                       actualQty: item.actualQty || 0,
                       remark: item.remark || '',
-                      diffQty: (item.actualQty || 0) - (item.bookQty || 0)
+                      diffQty: (item.actualQty || 0) - (item.bookQty || 0),
+                      stockDetails: item.stockDetails || []
                     };
                   })
                 };
-                _context2.next = 14;
+                _this2.expandedItems = [];
+                _context2.next = 15;
                 break;
-              case 10:
-                _context2.prev = 10;
+              case 11:
+                _context2.prev = 11;
                 _context2.t0 = _context2["catch"](0);
                 console.error('加载失败:', _context2.t0);
                 uni.showToast({
                   title: '加载失败',
                   icon: 'none'
                 });
-              case 14:
-                _context2.prev = 14;
+              case 15:
+                _context2.prev = 15;
                 uni.hideLoading();
-                return _context2.finish(14);
-              case 17:
+                return _context2.finish(15);
+              case 18:
               case "end":
                 return _context2.stop();
             }
           }
-        }, _callee2, null, [[0, 10, 14, 17]]);
+        }, _callee2, null, [[0, 11, 15, 18]]);
       }))();
     },
     formatDate: function formatDate(date) {
@@ -481,6 +511,72 @@ var _default = {
         diffQty: diffQty
       }));
     },
+    getItemActualQty: function getItemActualQty(item, index) {
+      var stockList = this.stockDetailData[index];
+      if (!stockList || !Array.isArray(stockList) || stockList.length === 0) {
+        return item.actualQty || 0;
+      }
+      var total = stockList.reduce(function (sum, stock) {
+        return sum + (parseFloat(stock.actualQty) || 0);
+      }, 0);
+      return total;
+    },
+    onStockActualQtyInput: function onStockActualQtyInput(item, index, sIndex, event) {
+      var value = event.detail.value;
+      var stockList = this.stockDetailData[index];
+      if (stockList && stockList[sIndex]) {
+        stockList[sIndex].actualQty = parseFloat(value) || 0;
+        this.$set(this.stockDetailData, index, (0, _toConsumableArray2.default)(stockList));
+      }
+      this.updateItemDiff(item, index);
+    },
+    updateItemDiff: function updateItemDiff(item, index) {
+      var stockList = this.stockDetailData[index];
+      if (!stockList || !Array.isArray(stockList) || stockList.length === 0) {
+        return;
+      }
+      var totalActualQty = stockList.reduce(function (sum, stock) {
+        return sum + (parseFloat(stock.actualQty) || 0);
+      }, 0);
+      var bookQty = parseFloat(item.bookQty) || 0;
+      var diffQty = totalActualQty - bookQty;
+      this.$set(this.formData.items, index, _objectSpread(_objectSpread({}, item), {}, {
+        actualQty: totalActualQty,
+        diffQty: diffQty
+      }));
+    },
+    getStockDiffText: function getStockDiffText(stock) {
+      var diff = (parseFloat(stock.actualQty) || 0) - (parseFloat(stock.stockQty) || 0);
+      if (diff > 0) return "+".concat(diff.toFixed(2));
+      return diff.toFixed(2);
+    },
+    getStockDiffClass: function getStockDiffClass(stock) {
+      var diff = (parseFloat(stock.actualQty) || 0) - (parseFloat(stock.stockQty) || 0);
+      if (diff > 0) return 'diff-positive';
+      if (diff < 0) return 'diff-negative';
+      return 'diff-zero';
+    },
+    incrementStockQty: function incrementStockQty(item, index, sIndex) {
+      if (!this.hasPermission('wms:productCheck:update')) return;
+      var stockList = this.stockDetailData[index];
+      if (stockList && stockList[sIndex]) {
+        stockList[sIndex].actualQty = (parseFloat(stockList[sIndex].actualQty) || 0) + 1;
+        this.$set(this.stockDetailData, index, (0, _toConsumableArray2.default)(stockList));
+        this.updateItemDiff(item, index);
+      }
+    },
+    decrementStockQty: function decrementStockQty(item, index, sIndex) {
+      if (!this.hasPermission('wms:productCheck:update')) return;
+      var stockList = this.stockDetailData[index];
+      if (stockList && stockList[sIndex]) {
+        var current = parseFloat(stockList[sIndex].actualQty) || 0;
+        if (current > 0) {
+          stockList[sIndex].actualQty = current - 1;
+          this.$set(this.stockDetailData, index, (0, _toConsumableArray2.default)(stockList));
+          this.updateItemDiff(item, index);
+        }
+      }
+    },
     getDiffClass: function getDiffClass(diff) {
       if (diff > 0) return 'diff-positive';
       if (diff < 0) return 'diff-negative';
@@ -506,7 +602,7 @@ var _default = {
     toggleItemDetail: function toggleItemDetail(index) {
       var _this6 = this;
       return (0, _asyncToGenerator2.default)( /*#__PURE__*/_regenerator.default.mark(function _callee4() {
-        var item, idx, res, data;
+        var item, idx, res, data, stockList;
         return _regenerator.default.wrap(function _callee4$(_context4) {
           while (1) {
             switch (_context4.prev = _context4.next) {
@@ -528,39 +624,52 @@ var _default = {
                   break;
                 }
                 _this6.expandedItems.splice(idx, 1);
-                _context4.next = 27;
+                _context4.next = 32;
                 break;
               case 9:
                 _this6.expandedItems.push(index);
                 if (_this6.stockDetailData[index]) {
-                  _context4.next = 27;
+                  _context4.next = 32;
                   break;
                 }
-                _this6.$set(_this6.loadingStockDetail, index, true);
-                _context4.prev = 12;
-                _context4.next = 15;
-                return (0, _product.getProductStockDetail)(item.productId);
+                if (!(item.stockDetails && item.stockDetails.length > 0)) {
+                  _context4.next = 15;
+                  break;
+                }
+                _this6.$set(_this6.stockDetailData, index, item.stockDetails);
+                _context4.next = 32;
+                break;
               case 15:
+                _this6.$set(_this6.loadingStockDetail, index, true);
+                _context4.prev = 16;
+                _context4.next = 19;
+                return (0, _product.getProductStockDetail)(item.productId);
+              case 19:
                 res = _context4.sent;
                 data = res.data || res;
-                _this6.$set(_this6.stockDetailData, index, data || []);
-                _context4.next = 24;
+                stockList = (data || []).map(function (stock) {
+                  return _objectSpread(_objectSpread({}, stock), {}, {
+                    actualQty: stock.actualQty !== undefined ? stock.actualQty : stock.stockQty || 0
+                  });
+                });
+                _this6.$set(_this6.stockDetailData, index, stockList);
+                _context4.next = 29;
                 break;
-              case 20:
-                _context4.prev = 20;
-                _context4.t0 = _context4["catch"](12);
+              case 25:
+                _context4.prev = 25;
+                _context4.t0 = _context4["catch"](16);
                 console.error('加载库存明细失败:', _context4.t0);
                 _this6.$set(_this6.stockDetailData, index, []);
-              case 24:
-                _context4.prev = 24;
+              case 29:
+                _context4.prev = 29;
                 _this6.$set(_this6.loadingStockDetail, index, false);
-                return _context4.finish(24);
-              case 27:
+                return _context4.finish(29);
+              case 32:
               case "end":
                 return _context4.stop();
             }
           }
-        }, _callee4, null, [[12, 20, 24, 27]]);
+        }, _callee4, null, [[16, 25, 29, 32]]);
       }))();
     },
     handleSave: function handleSave() {
@@ -663,12 +772,22 @@ var _default = {
                 data = {
                   checkDate: _this9.formData.checkDate,
                   remark: _this9.formData.remark || '',
-                  items: _this9.formData.items.map(function (item) {
+                  items: _this9.formData.items.map(function (item, index) {
+                    var stockList = _this9.stockDetailData[index];
+                    var stockDetails = stockList && Array.isArray(stockList) ? stockList.map(function (stock) {
+                      return {
+                        projectId: stock.projectId,
+                        projectName: stock.projectName || '',
+                        stockQty: stock.stockQty || 0,
+                        actualQty: stock.actualQty || 0
+                      };
+                    }) : [];
                     return {
                       productId: item.productId,
                       bookQty: item.bookQty || 0,
                       actualQty: item.actualQty,
-                      remark: item.remark || ''
+                      remark: item.remark || '',
+                      stockDetails: stockDetails
                     };
                   })
                 };

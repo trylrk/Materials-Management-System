@@ -62,10 +62,12 @@
 
             <view class="form-item" v-if="formData.outMode === 2">
               <text class="form-label">产品数量 <text class="required">*</text></text>
-              <view class="qty-pill">
-                <input class="pill-qty-input" type="digit" v-model="formData.productQty" @blur="onProductQtyChange" />
-                <text class="pill-unit-text">{{ formData.productUnitName || '单位' }}</text>
+              <view class="qty-stepper">
+                <view class="step-btn" @click="adjustProductQty(-1)">-</view>
+                <input class="qty-input" type="digit" v-model="formData.productQty" @blur="onProductQtyChange" />
+                <view class="step-btn" @click="adjustProductQty(1)">+</view>
               </view>
+              <text class="pill-unit-text">{{ formData.productUnitName || '单位' }}</text>
             </view>
 
             <view class="form-item">
@@ -120,9 +122,7 @@
 
                   <view class="material-action">
                     <view class="delete-btn" @click="removeItem(index)">
-                      <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                      </svg>
+                      <text class="delete-icon-text">✕</text>
                     </view>
                   </view>
                 </view>
@@ -147,9 +147,7 @@
             </view>
 
             <view v-else class="empty-items-card" @click="formData.outMode === 1 ? openMaterialPicker() : null">
-              <svg class="empty-icon" fill="none" stroke="#cbd5e1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg>
+              <text class="empty-icon-text">+</text>
               <text class="empty-items-text">
                 {{ formData.outMode === 1 ? '点击添加材料开始录入' : '选择产品后自动加载材料清单' }}
               </text>
@@ -212,9 +210,7 @@
 
       <view class="modal-search-wrap">
         <view class="search-box">
-          <svg class="icon-xs" fill="none" stroke="#94a3b8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-          </svg>
+          <text class="search-icon-text">🔍</text>
           <input class="modal-search-input" v-model="searchKeyword" placeholder="输入名称搜索" />
         </view>
       </view>
@@ -235,9 +231,7 @@
           </view>
           <view class="option-side">
             <text class="option-unit">{{ opt.unitName || opt.managerName || '' }}</text>
-            <svg class="icon-arrow" fill="none" stroke="#cbd5e1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-            </svg>
+            <text class="option-arrow">›</text>
           </view>
         </view>
 
@@ -468,6 +462,15 @@ export default {
       let qty = parseFloat(this.formData.productQty)
       if (Number.isNaN(qty) || qty <= 0) qty = 1
       this.formData.productQty = qty.toString()
+      if (this.formData.outMode === 2) {
+        this.refreshBOM()
+      }
+    },
+
+    adjustProductQty(delta) {
+      const qty = parseFloat(this.formData.productQty) || 0
+      const newQty = Math.max(1, qty + delta)
+      this.formData.productQty = newQty.toString()
       if (this.formData.outMode === 2) {
         this.refreshBOM()
       }
@@ -963,12 +966,13 @@ export default {
 }
 
 .qty-stepper {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   background-color: #f1f5f9;
   border-radius: 16rpx;
   overflow: hidden;
   border: 1rpx solid #e2e8f0;
+  width: auto;
 }
 
 .step-btn {
@@ -983,7 +987,7 @@ export default {
 }
 
 .qty-input {
-  width: 120rpx;
+  width: 100rpx;
   height: 64rpx;
   text-align: center;
   font-size: 30rpx;

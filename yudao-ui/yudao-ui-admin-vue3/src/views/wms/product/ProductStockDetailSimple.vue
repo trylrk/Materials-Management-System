@@ -14,6 +14,26 @@
           <span class="font-bold">{{ row.stockQty || 0 }}</span>
         </template>
       </el-table-column>
+      <el-table-column label="实际数量" prop="actualQty" min-width="120" align="center">
+        <template #default="{ row }">
+          <el-input-number
+            v-model="row.actualQty"
+            :min="0"
+            :precision="2"
+            controls-position="right"
+            size="small"
+            class="!w-full"
+            @change="handleActualQtyChange(row)"
+          />
+        </template>
+      </el-table-column>
+      <el-table-column label="差异数量" width="100" align="center">
+        <template #default="{ row }">
+          <span :class="getDiffClass((row.actualQty || 0) - (row.stockQty || 0))">
+            {{ getDiffText((row.actualQty || 0) - (row.stockQty || 0)) }}
+          </span>
+        </template>
+      </el-table-column>
       <el-table-column label="单位" width="70" align="center">
         {{ productUnitName || '-' }}
       </el-table-column>
@@ -29,6 +49,8 @@ const props = defineProps<{
   product: ProductVO
 }>()
 
+const emit = defineEmits(['update'])
+
 const loading = ref(false)
 const stockList = ref<ProductStockItem[]>([])
 const productUnitName = computed(() => props.product?.unitName || '')
@@ -39,7 +61,14 @@ const loadStockList = async () => {
   loading.value = true
   try {
     const data = await getProductStockDetail(props.product.id)
-    stockList.value = data || []
+    stockList.value = (data || []).map((item: ProductStockItem) => {
+      const stockQty = item.stockQty ?? 0
+      return {
+        ...item,
+        stockQty,
+        actualQty: item.actualQty !== undefined ? item.actualQty : stockQty
+      }
+    })
   } catch {
     stockList.value = []
   } finally {
@@ -50,6 +79,30 @@ const loadStockList = async () => {
 watch(() => props.product?.id, () => {
   loadStockList()
 }, { immediate: true })
+
+const handleActualQtyChange = (row: ProductStockItem) => {
+  if (row.actualQty === undefined || row.actualQty === null) {
+    row.actualQty = row.stockQty || 0
+  }
+  emit('update')
+}
+
+const getDiffText = (diff: number) => {
+  if (diff > 0) return `+${diff.toFixed(2)}`
+  return diff.toFixed(2)
+}
+
+const getDiffClass = (diff: number) => {
+  if (diff > 0) return 'text-success'
+  if (diff < 0) return 'text-danger'
+  return ''
+}
+
+const getTotalActualQty = () => {
+  return stockList.value.reduce((sum, item) => sum + (item.actualQty || 0), 0)
+}
+
+defineExpose({ stockList, getTotalActualQty })
 </script>
 
 <style scoped>
@@ -57,5 +110,11 @@ watch(() => props.product?.id, () => {
   padding: 10px;
   background-color: #f5f7fa;
   border-radius: 4px;
+}
+.text-success {
+  color: var(--el-color-success);
+}
+.text-danger {
+  color: var(--el-color-danger);
 }
 </style>

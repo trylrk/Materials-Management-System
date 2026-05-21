@@ -254,3 +254,113 @@ textarea[disabled].data-v-3105a1f3 {
     width: 100%;
 }
 }
+.modal-mask.data-v-3105a1f3 {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+}
+.modal-body.data-v-3105a1f3 {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: 80vh;
+  background-color: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+}
+.manager-picker-modal.data-v-3105a1f3 {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.modal-header.data-v-3105a1f3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32rpx;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+.modal-title.data-v-3105a1f3 {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1e293b;
+}
+.modal-close.data-v-3105a1f3 {
+  padding: 8rpx;
+}
+.close-icon-text.data-v-3105a1f3 {
+  font-size: 36rpx;
+  color: #94a3b8;
+  font-weight: 400;
+}
+.search-box.data-v-3105a1f3 {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 32rpx;
+  gap: 16rpx;
+}
+.search-icon-text.data-v-3105a1f3 {
+  font-size: 32rpx;
+  flex-shrink: 0;
+}
+.modal-search-input.data-v-3105a1f3 {
+  flex: 1;
+  height: 72rpx;
+  background-color: #f8fafc;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: #1e293b;
+  box-sizing: border-box;
+}
+.modal-scroll.data-v-3105a1f3 {
+  flex: 1;
+  max-height: 60vh;
+}
+.manager-option.data-v-3105a1f3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 32rpx;
+  border-bottom: 2rpx solid #f1f5f9;
+}
+.manager-option.data-v-3105a1f3:active {
+  background-color: #f8fafc;
+}
+.option-info.data-v-3105a1f3 {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+.option-name.data-v-3105a1f3 {
+  font-size: 28rpx;
+  color: #1e293b;
+  font-weight: 500;
+}
+.option-desc.data-v-3105a1f3 {
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+.option-arrow.data-v-3105a1f3 {
+  font-size: 40rpx;
+  color: #94a3b8;
+  line-height: 1;
+}
+.no-result.data-v-3105a1f3 {
+  padding: 60rpx 32rpx;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 28rpx;
+}
+.arrow-icon-text.data-v-3105a1f3 {
+  font-size: 40rpx;
+  color: #94a3b8;
+  line-height: 1;
+}

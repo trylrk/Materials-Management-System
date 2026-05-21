@@ -361,12 +361,13 @@
   min-width: 104rpx;
 }
 .qty-stepper.data-v-b5d770b6 {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   background-color: #f1f5f9;
   border-radius: 16rpx;
   overflow: hidden;
   border: 1rpx solid #e2e8f0;
+  width: auto;
 }
 .step-btn.data-v-b5d770b6 {
   width: 64rpx;
@@ -379,7 +380,7 @@
   background-color: #e2e8f0;
 }
 .qty-input.data-v-b5d770b6 {
-  width: 120rpx;
+  width: 100rpx;
   height: 64rpx;
   text-align: center;
   font-size: 30rpx;

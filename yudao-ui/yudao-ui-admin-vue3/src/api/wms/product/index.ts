@@ -102,6 +102,7 @@ export interface ProductStockItem {
   projectName?: string
   projectCode?: string
   stockQty?: number
+  actualQty?: number
   updateTime?: Date
 }
 

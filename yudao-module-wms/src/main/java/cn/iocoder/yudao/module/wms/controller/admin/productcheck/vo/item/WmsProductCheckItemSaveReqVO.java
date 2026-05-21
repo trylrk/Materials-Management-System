@@ -1,10 +1,12 @@
 package cn.iocoder.yudao.module.wms.controller.admin.productcheck.vo.item;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Schema(description = "管理后台 - 产品盘点单明细新增/修改 Request VO")
 @Data
@@ -33,5 +35,27 @@ public class WmsProductCheckItemSaveReqVO {
 
     @Schema(description = "备注", example = "这是备注信息")
     private String remark;
+
+    @Schema(description = "库存明细列表", example = "95.000")
+    @Valid
+    private List<WmsProductCheckItemStockDetailSaveReqVO> stockDetails;
+
+    @Schema(description = "管理后台 - 产品盘点单明细库存明细 Request VO")
+    @Data
+    public static class WmsProductCheckItemStockDetailSaveReqVO {
+
+        @Schema(description = "项目ID", example = "1")
+        private Long projectId;
+
+        @Schema(description = "项目名称", example = "项目A")
+        private String projectName;
+
+        @Schema(description = "库存数量", example = "100.000")
+        private BigDecimal stockQty;
+
+        @Schema(description = "实际数量", example = "95.000")
+        private BigDecimal actualQty;
+
+    }
 
 }

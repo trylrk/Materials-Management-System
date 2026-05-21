@@ -54,7 +54,7 @@
             <view class="form-item">
               <text class="form-label">总库存</text>
               <view class="input-box">
-                <input class="form-input" type="digit" v-model="stockInput" placeholder="请输入总库存数量" @input="onStockInput" />
+                <text class="form-input-text">{{ stockInput }}</text>
               </view>
             </view>
 
@@ -313,15 +313,10 @@ export default {
       this.allocatedStock = this.allocatedProjects.reduce((sum, proj) => sum + (parseFloat(proj.stockQty) || 0), 0)
       this.unallocatedStock = Math.max(0, this.totalStock - this.allocatedStock)
     },
-    onStockInput(e) {
-      this.stockInput = e.detail.value || '0'
-      this.calculateStats()
-    },
     toggleAllocation() {
       this.showAllocation = !this.showAllocation
     },
     onAllocationChange(index) {
-      this.calculateStats()
     },
     async showProjectPicker() {
       try {
@@ -751,6 +746,14 @@ export default {
   flex: 1;
   font-size: 28rpx;
   color: #1e293b;
+}
+
+.form-input-text {
+  flex: 1;
+  font-size: 28rpx;
+  color: #64748b;
+  padding: 0 24rpx;
+  line-height: 72rpx;
 }
 
 .input-placeholder {

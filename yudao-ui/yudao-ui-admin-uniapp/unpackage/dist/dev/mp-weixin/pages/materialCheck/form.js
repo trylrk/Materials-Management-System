@@ -226,8 +226,14 @@ var _default = {
     }
   },
   onLoad: function onLoad(options) {
-    var today = (0, _ruoyi.parseTime)(new Date(), '{y}-{m}-{d}');
-    this.formData.checkDate = today;
+    var now = new Date();
+    var year = now.getFullYear();
+    var month = String(now.getMonth() + 1).padStart(2, '0');
+    var day = String(now.getDate()).padStart(2, '0');
+    var hours = String(now.getHours()).padStart(2, '0');
+    var minutes = String(now.getMinutes()).padStart(2, '0');
+    var seconds = String(now.getSeconds()).padStart(2, '0');
+    this.formData.checkDate = "".concat(year, "-").concat(month, "-").concat(day, " ").concat(hours, ":").concat(minutes, ":").concat(seconds);
     if (options.id) {
       this.id = options.id;
       this.isEdit = true;
@@ -432,7 +438,7 @@ var _default = {
                 });
                 _context3.prev = 10;
                 dateStr = _this3.formData.checkDate.replace(/-/g, '/');
-                timestamp = new Date(dateStr + ' 00:00:00').getTime();
+                timestamp = new Date(dateStr).getTime();
                 submitData = _objectSpread(_objectSpread({}, _this3.formData), {}, {
                   checkDate: timestamp,
                   items: _this3.formData.items.map(function (it) {

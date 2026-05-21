@@ -84,9 +84,7 @@
                   </view>
                   <view class="product-actions">
                     <view class="delete-btn" @click="handleDeleteItem(index)" v-if="hasPermission('wms:productCheck:update')">
-                      <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                      </svg>
+                      <text class="delete-icon-text">✕</text>
                     </view>
                   </view>
                 </view>
@@ -98,12 +96,11 @@
                   </view>
                   <view class="quantity-item">
                     <text class="quantity-label">盘点数量</text>
-                    <input class="quantity-input" type="number" v-model="item.actualQty" placeholder="请输入" @input="onActualQtyInput(item, index)" :disabled="!hasPermission('wms:productCheck:update')" />
+                    <text class="quantity-value quantity-value-bold">{{ getItemActualQty(item, index) }}</text>
                   </view>
                   <view class="quantity-item">
                     <text class="quantity-label">差异数量</text>
                     <text class="quantity-value" :class="{'diff-positive':item.diffQty>0,'diff-negative':item.diffQty<0,'diff-normal':item.diffQty==0}">
-
                       {{ item.diffQty > 0 ? '+' : '' }}{{ item.diffQty || 0 }}
                     </text>
                   </view>
@@ -124,16 +121,44 @@
                   <view class="stock-detail-loading" v-if="loadingStockDetail[index]">
                     <text>加载中...</text>
                   </view>
-                  <view class="stock-detail-list" v-else-if="stockDetailData[index]">
+                  <view class="stock-detail-list" v-else-if="stockDetailData[index] && stockDetailData[index].length > 0">
+                    <view class="stock-detail-header">
+                      <text class="stock-detail-header-text">所属项目</text>
+                      <text class="stock-detail-header-text">账面库存</text>
+                      <text class="stock-detail-header-text">实际数量</text>
+                      <text class="stock-detail-header-text">差异数量</text>
+                    </view>
                     <view class="stock-detail-item" v-for="(stock, sIndex) in stockDetailData[index]" :key="sIndex">
                       <view class="stock-detail-project">
                         <text class="stock-detail-project-name">{{ !stock.projectId || stock.projectId === 0 ? '未分配' : stock.projectName }}</text>
-                        <text class="stock-detail-project-code" v-if="stock.projectCode">{{ stock.projectCode }}</text>
+                      </view>
+                      <view class="stock-detail-qty stock-detail-qty-readonly">
+                        <text class="stock-detail-qty-value">{{ stock.stockQty || 0 }}</text>
+                      </view>
+                      <view class="stock-detail-qty stock-detail-qty-input">
+                        <view class="qty-stepper" v-if="hasPermission('wms:productCheck:update')">
+                          <view class="qty-btn qty-btn-minus" @click="decrementStockQty(item, index, sIndex)" :class="{ 'qty-btn-disabled': !hasPermission('wms:productCheck:update') }">
+                            <text class="qty-btn-text">−</text>
+                          </view>
+                        </view>
+                        <input class="stock-detail-input" type="digit" :value="stock.actualQty" @input="onStockActualQtyInput(item, index, sIndex, $event)" :disabled="!hasPermission('wms:productCheck:update')" />
+                        <view class="qty-stepper" v-if="hasPermission('wms:productCheck:update')">
+                          <view class="qty-btn qty-btn-plus" @click="incrementStockQty(item, index, sIndex)" :class="{ 'qty-btn-disabled': !hasPermission('wms:productCheck:update') }">
+                            <text class="qty-btn-text">+</text>
+                          </view>
+                        </view>
                       </view>
                       <view class="stock-detail-qty">
-                        <text class="stock-detail-qty-value">{{ stock.stockQty || 0 }}</text>
-                        <text class="stock-detail-unit">{{ item.unitName || '' }}</text>
+                        <text 
+                          class="stock-detail-qty-value" 
+                          :class="{
+                            'diff-positive': stock.diffQty > 0,
+                            'diff-negative': stock.diffQty < 0,
+                            'diff-normal': stock.diffQty == 0
+                          }"
+                        >{{ getStockDiffText(stock) }}</text>
                       </view>
+
                     </view>
                   </view>
                   <view class="stock-detail-empty" v-else>
@@ -164,7 +189,7 @@
     <view class="footer-bar" v-if="hasPermission('wms:productCheck:update')">
       <view class="action-btn-group">
         <view class="btn-save" hover-class="btn-save-hover" @click="handleSave">
-          <text class="btn-save-text">保存</text>
+          <text class="btn-save-text">保存草稿</text>
         </view>
         <view class="btn-confirm" hover-class="btn-confirm-hover" @click="handleConfirm" v-if="hasPermission('wms:productCheck:confirm')">
           <text class="btn-confirm-icon">✓</text>
@@ -196,9 +221,7 @@
               <text class="option-spec" v-if="product.spec3">{{ product.spec3 }}</text>
             </view>
           </view>
-          <svg class="icon-arrow" fill="none" stroke="#cbd5e1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-          </svg>
+          <text class="option-arrow">›</text>
         </view>
       </scroll-view>
     </view>
@@ -303,7 +326,7 @@ export default {
           checkDate: data.checkDate ? this.formatDate(data.checkDate) : '',
           creatorName: data.creatorName,
           remark: data.remark || '',
-          items: (data.items || []).map(item => ({
+          items: (data.items || []).map((item, index) => ({
             productId: item.productId,
             productName: item.productName,
             spec1: item.spec1,
@@ -313,9 +336,11 @@ export default {
             bookQty: item.bookQty || 0,
             actualQty: item.actualQty || 0,
             remark: item.remark || '',
-            diffQty: (item.actualQty || 0) - (item.bookQty || 0)
+            diffQty: (item.actualQty || 0) - (item.bookQty || 0),
+            stockDetails: item.stockDetails || []
           }))
         }
+        this.expandedItems = []
       } catch (error) {
         console.error('加载失败:', error)
         uni.showToast({ title: '加载失败', icon: 'none' })
@@ -405,6 +430,65 @@ export default {
       const diffQty = actualQty - bookQty
       this.$set(this.formData.items, index, { ...item, diffQty })
     },
+    getItemActualQty(item, index) {
+      const stockList = this.stockDetailData[index]
+      if (!stockList || !Array.isArray(stockList) || stockList.length === 0) {
+        return item.actualQty || 0
+      }
+      const total = stockList.reduce((sum, stock) => sum + (parseFloat(stock.actualQty) || 0), 0)
+      return total
+    },
+    onStockActualQtyInput(item, index, sIndex, event) {
+      const value = event.detail.value
+      const stockList = this.stockDetailData[index]
+      if (stockList && stockList[sIndex]) {
+        stockList[sIndex].actualQty = parseFloat(value) || 0
+        this.$set(this.stockDetailData, index, [...stockList])
+      }
+      this.updateItemDiff(item, index)
+    },
+    updateItemDiff(item, index) {
+      const stockList = this.stockDetailData[index]
+      if (!stockList || !Array.isArray(stockList) || stockList.length === 0) {
+        return
+      }
+      const totalActualQty = stockList.reduce((sum, stock) => sum + (parseFloat(stock.actualQty) || 0), 0)
+      const bookQty = parseFloat(item.bookQty) || 0
+      const diffQty = totalActualQty - bookQty
+      this.$set(this.formData.items, index, { ...item, actualQty: totalActualQty, diffQty })
+    },
+    getStockDiffText(stock) {
+      const diff = (parseFloat(stock.actualQty) || 0) - (parseFloat(stock.stockQty) || 0)
+      if (diff > 0) return `+${diff.toFixed(2)}`
+      return diff.toFixed(2)
+    },
+    getStockDiffClass(stock) {
+      const diff = (parseFloat(stock.actualQty) || 0) - (parseFloat(stock.stockQty) || 0)
+      if (diff > 0) return 'diff-positive'
+      if (diff < 0) return 'diff-negative'
+      return 'diff-zero'
+    },
+    incrementStockQty(item, index, sIndex) {
+      if (!this.hasPermission('wms:productCheck:update')) return
+      const stockList = this.stockDetailData[index]
+      if (stockList && stockList[sIndex]) {
+        stockList[sIndex].actualQty = (parseFloat(stockList[sIndex].actualQty) || 0) + 1
+        this.$set(this.stockDetailData, index, [...stockList])
+        this.updateItemDiff(item, index)
+      }
+    },
+    decrementStockQty(item, index, sIndex) {
+      if (!this.hasPermission('wms:productCheck:update')) return
+      const stockList = this.stockDetailData[index]
+      if (stockList && stockList[sIndex]) {
+        const current = parseFloat(stockList[sIndex].actualQty) || 0
+        if (current > 0) {
+          stockList[sIndex].actualQty = current - 1
+          this.$set(this.stockDetailData, index, [...stockList])
+          this.updateItemDiff(item, index)
+        }
+      }
+    },
     getDiffClass(diff) {
       if (diff > 0) return 'diff-positive'
       if (diff < 0) return 'diff-negative'
@@ -437,16 +521,24 @@ export default {
       } else {
         this.expandedItems.push(index)
         if (!this.stockDetailData[index]) {
-          this.$set(this.loadingStockDetail, index, true)
-          try {
-            const res = await getProductStockDetail(item.productId)
-            const data = res.data || res
-            this.$set(this.stockDetailData, index, data || [])
-          } catch (error) {
-            console.error('加载库存明细失败:', error)
-            this.$set(this.stockDetailData, index, [])
-          } finally {
-            this.$set(this.loadingStockDetail, index, false)
+          if (item.stockDetails && item.stockDetails.length > 0) {
+            this.$set(this.stockDetailData, index, item.stockDetails)
+          } else {
+            this.$set(this.loadingStockDetail, index, true)
+            try {
+              const res = await getProductStockDetail(item.productId)
+              const data = res.data || res
+              const stockList = (data || []).map(stock => ({
+                ...stock,
+                actualQty: stock.actualQty !== undefined ? stock.actualQty : (stock.stockQty || 0)
+              }))
+              this.$set(this.stockDetailData, index, stockList)
+            } catch (error) {
+              console.error('加载库存明细失败:', error)
+              this.$set(this.stockDetailData, index, [])
+            } finally {
+              this.$set(this.loadingStockDetail, index, false)
+            }
           }
         }
       }
@@ -482,12 +574,22 @@ export default {
         const data = {
           checkDate: this.formData.checkDate,
           remark: this.formData.remark || '',
-          items: this.formData.items.map(item => ({
-            productId: item.productId,
-            bookQty: item.bookQty || 0,
-            actualQty: item.actualQty,
-            remark: item.remark || ''
-          }))
+          items: this.formData.items.map((item, index) => {
+            const stockList = this.stockDetailData[index]
+            const stockDetails = (stockList && Array.isArray(stockList)) ? stockList.map(stock => ({
+              projectId: stock.projectId,
+              projectName: stock.projectName || '',
+              stockQty: stock.stockQty || 0,
+              actualQty: stock.actualQty || 0
+            })) : []
+            return {
+              productId: item.productId,
+              bookQty: item.bookQty || 0,
+              actualQty: item.actualQty,
+              remark: item.remark || '',
+              stockDetails: stockDetails
+            }
+          })
         }
         if (this.id) {
           data.id = this.id
@@ -938,7 +1040,7 @@ export default {
 }
 
 .btn-confirm {
-  flex: 2;
+  flex: 1;
   height: 88rpx;
   background: linear-gradient(135deg, #0ea5e9, #2563eb);
   border-radius: 44rpx;
@@ -1098,6 +1200,12 @@ export default {
   height: 32rpx;
 }
 
+.option-arrow {
+  font-size: 40rpx;
+  color: #94a3b8;
+  line-height: 1;
+}
+
 .rotate-180 {
   transform: rotate(180deg);
 }
@@ -1154,6 +1262,21 @@ export default {
   gap: 12rpx;
 }
 
+.stock-detail-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 8rpx 16rpx;
+  background-color: #f1f5f9;
+  border-radius: 8rpx;
+}
+
+.stock-detail-header-text {
+  font-size: 22rpx;
+  color: #64748b;
+  font-weight: 600;
+  text-align: center;
+}
+
 .stock-detail-item {
   display: flex;
   justify-content: space-between;
@@ -1165,12 +1288,13 @@ export default {
 }
 
 .stock-detail-project {
+  flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 .stock-detail-project-name {
-  font-size: 26rpx;
+  font-size: 24rpx;
   color: #1e293b;
 }
 
@@ -1183,10 +1307,20 @@ export default {
 .stock-detail-qty {
   display: flex;
   align-items: baseline;
+  justify-content: center;
+  min-width: 120rpx;
+}
+
+.stock-detail-qty-readonly {
+  padding-right: 20rpx;
+}
+
+.stock-detail-qty-input {
+  justify-content: center;
 }
 
 .stock-detail-qty-value {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: bold;
   color: #3b82f6;
 }
@@ -1195,5 +1329,78 @@ export default {
   font-size: 22rpx;
   color: #64748b;
   margin-left: 8rpx;
+}
+
+.stock-detail-input {
+  width: 100rpx;
+  height: 52rpx;
+  font-size: 26rpx;
+  font-weight: bold;
+  color: #1e293b;
+  text-align: center;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 8rpx;
+  padding: 0 8rpx;
+  background-color: #ffffff;
+}
+
+.stock-detail-input:disabled {
+  background-color: #f8fafc;
+  color: #94a3b8;
+}
+
+.diff-positive { color: #22c55e; }
+.diff-negative { color: #ef4444; }
+.diff-zero { color: #64748b; }
+
+.quantity-value-bold { font-weight: 700; }
+
+.qty-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+
+.qty-btn {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background-color: #3b82f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qty-btn-minus {
+  background-color: #f1f5f9;
+  border: 1rpx solid #e2e8f0;
+}
+
+.qty-btn-plus {
+  background-color: #3b82f6;
+}
+
+.qty-btn-text {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.qty-btn-minus .qty-btn-text {
+  color: #64748b;
+}
+
+.qty-btn-disabled {
+  opacity: 0.5;
+}
+
+.qty-value {
+  font-size: 26rpx;
+  font-weight: bold;
+  color: #1e293b;
+  min-width: 60rpx;
+  text-align: center;
 }
 </style>

@@ -125,6 +125,15 @@ var render = function () {
   var _vm = this
   var _h = _vm.$createElement
   var _c = _vm._self._c || _h
+  var g0 = _vm.showManagerModal ? _vm.filteredManagers.length : null
+  _vm.$mp.data = Object.assign(
+    {},
+    {
+      $root: {
+        g0: g0,
+      },
+    }
+  )
 }
 var recyclableRender = false
 var staticRenderFns = []
@@ -192,12 +201,21 @@ var _default = {
       },
       originalFormData: null,
       userList: [],
-      userIndex: -1
+      userIndex: -1,
+      showManagerModal: false,
+      managerSearchKeyword: ''
     };
   },
   computed: {
     isFinishedProject: function isFinishedProject() {
       return this.isEdit && Number(this.formData.projectStatus) === 1;
+    },
+    filteredManagers: function filteredManagers() {
+      if (!this.managerSearchKeyword) return this.userList;
+      var keyword = this.managerSearchKeyword.toLowerCase();
+      return this.userList.filter(function (u) {
+        return u.nickname.toLowerCase().includes(keyword);
+      });
     }
   },
   onLoad: function onLoad(options) {
@@ -311,15 +329,21 @@ var _default = {
         }, _callee2, null, [[0, 12, 15, 18]]);
       }))();
     },
-    onUserChange: function onUserChange(e) {
-      var index = e.detail.value;
-      this.userIndex = index;
-      var selectedUser = this.userList[index];
-      this.formData.managerName = selectedUser.nickname;
-      this.formData.managerId = selectedUser.id;
-      if (selectedUser.mobile && !this.formData.managerPhone) {
-        this.formData.managerPhone = selectedUser.mobile;
+    openManagerModal: function openManagerModal() {
+      if (this.isFinishedProject) return;
+      this.managerSearchKeyword = '';
+      this.showManagerModal = true;
+    },
+    closeManagerModal: function closeManagerModal() {
+      this.showManagerModal = false;
+    },
+    selectManager: function selectManager(user) {
+      this.formData.managerName = user.nickname;
+      this.formData.managerId = user.id;
+      if (user.mobile && !this.formData.managerPhone) {
+        this.formData.managerPhone = user.mobile;
       }
+      this.closeManagerModal();
     },
     formatDateToString: function formatDateToString(timestamp) {
       if (!timestamp) return '';

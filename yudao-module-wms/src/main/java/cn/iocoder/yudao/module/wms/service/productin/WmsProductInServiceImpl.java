@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -67,6 +68,9 @@ public class WmsProductInServiceImpl implements WmsProductInService {
     @Resource
     @Lazy
     private WmsProductStockMapper productStockMapper;
+
+    @Resource
+    private JdbcTemplate jdbcTemplate;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -277,11 +281,21 @@ public class WmsProductInServiceImpl implements WmsProductInService {
                 stock.setStockQty(stock.getStockQty().add(item.getInQty()));
                 productStockMapper.updateById(stock);
             } else {
-                WmsProductStockDO newStock = new WmsProductStockDO();
-                newStock.setProductId(item.getProductId());
-                newStock.setProjectId(projectId);
-                newStock.setStockQty(item.getInQty());
-                productStockMapper.insert(newStock);
+                List<Map<String, Object>> deletedStockList = jdbcTemplate.queryForList(
+                        "SELECT id FROM zn_wms_product_stock WHERE product_id = ? AND project_id = ? AND deleted = 1 LIMIT 1",
+                        item.getProductId(), projectId);
+                if (!deletedStockList.isEmpty()) {
+                    Long deletedId = ((Number) deletedStockList.get(0).get("id")).longValue();
+                    jdbcTemplate.update(
+                            "UPDATE zn_wms_product_stock SET deleted = 0, stock_qty = ? WHERE id = ?",
+                            item.getInQty(), deletedId);
+                } else {
+                    WmsProductStockDO newStock = new WmsProductStockDO();
+                    newStock.setProductId(item.getProductId());
+                    newStock.setProjectId(projectId);
+                    newStock.setStockQty(item.getInQty());
+                    productStockMapper.insert(newStock);
+                }
             }
 
             WmsProductDO product = productMapper.selectById(item.getProductId());

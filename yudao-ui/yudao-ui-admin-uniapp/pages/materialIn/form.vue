@@ -71,13 +71,9 @@
 
                   <view class="material-action">
                     <view class="delete-btn" @click.stop="removeItem(index)">
-                      <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                      </svg>
+                      <text class="delete-icon-text">✕</text>
                     </view>
-                    <svg class="icon-arrow" fill="none" stroke="#94a3b8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                    </svg>
+                    <text class="list-arrow">›</text>
                   </view>
                 </view>
 
@@ -101,16 +97,12 @@
             </view>
 
             <view v-else class="empty-items-card" @click="openMaterialPicker">
-              <svg class="empty-icon" fill="none" stroke="#cbd5e1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg>
+              <text class="empty-icon-text">+</text>
               <text class="empty-items-text">点击添加材料开始录入</text>
             </view>
 
             <view class="add-material-btn" @click="openMaterialPicker">
-              <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg>
+              <text class="add-icon-text">+</text>
               <text>添加材料</text>
             </view>
           </view>
@@ -171,9 +163,7 @@
 
       <view class="modal-search-wrap">
         <view class="search-box">
-          <svg class="icon-xs" fill="none" stroke="#94a3b8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-          </svg>
+          <text class="search-icon-text">🔍</text>
           <input class="modal-search-input" v-model="searchKeyword" placeholder="输入材料名称搜索" />
         </view>
       </view>
@@ -198,9 +188,7 @@
           </view>
           <view class="option-side">
             <text class="option-unit">{{ mat.unitName || '单位' }}</text>
-            <svg class="icon-arrow" fill="none" stroke="#cbd5e1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-              <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-            </svg>
+            <text class="option-arrow">›</text>
           </view>
         </view>
 
@@ -495,6 +483,12 @@ export default {
   color: #ffffff;
   line-height: 1;
   margin-top: -4rpx;
+}
+
+.list-arrow {
+  font-size: 48rpx;
+  color: #94a3b8;
+  line-height: 1;
 }
 
 .nav-title {

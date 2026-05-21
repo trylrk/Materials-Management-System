@@ -84,9 +84,7 @@
                   </view>
                   <view class="product-actions">
                     <view class="delete-btn" @click.stop="handleDeleteItem(index)">
-                      <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                      </svg>
+                      <text class="delete-icon-text">✕</text>
                     </view>
                   </view>
                 </view>
@@ -177,9 +175,7 @@
               <text class="option-spec" v-if="product.spec3">{{ product.spec3 }}</text>
             </view>
           </view>
-          <svg class="icon-arrow" fill="none" stroke="#cbd5e1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-          </svg>
+          <text class="option-arrow">›</text>
         </view>
         <view v-if="filteredProducts.length === 0" class="no-result">未找到相关产品</view>
       </scroll-view>
@@ -217,15 +213,11 @@
           <text class="edit-label">入库数量</text>
           <view class="qty-input-row">
             <view class="qty-btn" @click="decreaseQty">
-              <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M20 12H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg>
+              <text class="qty-btn-text">−</text>
             </view>
             <input class="qty-input" type="number" v-model="editingItem.inQty" @blur="onQtyBlur" />
             <view class="qty-btn" @click="increaseQty">
-              <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg>
+              <text class="qty-btn-text">+</text>
             </view>
           </view>
         </view>
@@ -1003,6 +995,12 @@ export default {
 .icon-arrow {
   width: 32rpx;
   height: 32rpx;
+}
+
+.option-arrow {
+  font-size: 40rpx;
+  color: #94a3b8;
+  line-height: 1;
 }
 
 .add-product-btn {

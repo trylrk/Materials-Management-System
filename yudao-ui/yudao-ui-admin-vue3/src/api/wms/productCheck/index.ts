@@ -27,6 +27,14 @@ export interface ProductCheckItemVO {
   actualQty?: number
   diffQty?: number
   remark?: string
+  stockDetails?: StockDetailItem[]
+}
+
+export interface StockDetailItem {
+  projectId?: number
+  projectName?: string
+  stockQty?: number
+  actualQty?: number
 }
 
 export interface ProductCheckSaveVO {
@@ -43,6 +51,14 @@ export interface ProductCheckItemSaveVO {
   bookQty?: number
   actualQty?: number
   remark?: string
+  stockDetails?: StockDetailItem[]
+}
+
+export interface StockDetailItem {
+  projectId?: number
+  projectName?: string
+  stockQty?: number
+  actualQty?: number
 }
 
 export interface ProductCheckPageQuery {

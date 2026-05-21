@@ -10,13 +10,18 @@ import cn.iocoder.yudao.module.wms.dal.dataobject.productcheck.WmsProductCheckDO
 import cn.iocoder.yudao.module.wms.dal.dataobject.productcheck.WmsProductCheckItemDO;
 import cn.iocoder.yudao.module.wms.dal.dataobject.project.WmsProjectDO;
 import cn.iocoder.yudao.module.wms.dal.dataobject.unit.WmsUnitDO;
+import cn.iocoder.yudao.module.wms.dal.dataobject.product.WmsProductStockDO;
 import cn.iocoder.yudao.module.wms.dal.mysql.productcheck.WmsProductCheckItemMapper;
 import cn.iocoder.yudao.module.wms.dal.mysql.productcheck.WmsProductCheckMapper;
 import cn.iocoder.yudao.module.wms.dal.mysql.product.WmsProductMapper;
+import cn.iocoder.yudao.module.wms.dal.mysql.product.WmsProductStockMapper;
 import cn.iocoder.yudao.module.wms.dal.mysql.project.WmsProjectMapper;
 import cn.iocoder.yudao.module.wms.dal.mysql.unit.WmsUnitMapper;
 import cn.iocoder.yudao.module.wms.enums.WmsProductCheckBizStatusEnum;
 import cn.iocoder.yudao.module.wms.framework.exception.enums.ProductCheckErrorCodeConstants;
+import cn.iocoder.yudao.module.wms.controller.admin.productcheck.vo.item.WmsProductCheckItemSaveReqVO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +51,9 @@ public class WmsProductCheckServiceImpl implements WmsProductCheckService {
 
     @Resource
     private WmsProductMapper productMapper;
+
+    @Resource
+    private WmsProductStockMapper productStockMapper;
 
     @Resource
     private WmsUnitMapper unitMapper;
@@ -150,11 +158,70 @@ public class WmsProductCheckServiceImpl implements WmsProductCheckService {
             throw exception(ProductCheckErrorCodeConstants.PRODUCT_CHECK_CANNOT_CONFIRM);
         }
 
+        // 确认时更新产品库存
+        List<WmsProductCheckItemDO> itemList = productCheckItemMapper.selectByCheckId(id);
+        if (CollUtil.isNotEmpty(itemList)) {
+            for (WmsProductCheckItemDO item : itemList) {
+                updateProductStockFromItem(item);
+            }
+        }
+
         // 更新业务状态为已确认
         productCheck.setBizStatus(WmsProductCheckBizStatusEnum.CONFIRMED.getStatus());
         // 记录确认时间
         productCheck.setConfirmTime(LocalDateTime.now());
         productCheckMapper.updateById(productCheck);
+    }
+
+    /**
+     * 根据盘点单明细更新产品库存
+     */
+    private void updateProductStockFromItem(WmsProductCheckItemDO item) {
+        // 解析 stockDetails JSON
+        if (item.getStockDetails() == null || item.getStockDetails().isEmpty()) {
+            return;
+        }
+
+        try {
+            List<cn.iocoder.yudao.module.wms.controller.admin.productcheck.vo.item.WmsProductCheckItemSaveReqVO.WmsProductCheckItemStockDetailSaveReqVO> stockDetailsList =
+                cn.iocoder.yudao.framework.common.util.json.JsonUtils.parseArray(item.getStockDetails(),
+                    cn.iocoder.yudao.module.wms.controller.admin.productcheck.vo.item.WmsProductCheckItemSaveReqVO.WmsProductCheckItemStockDetailSaveReqVO.class);
+
+            if (CollUtil.isEmpty(stockDetailsList)) {
+                return;
+            }
+
+            for (cn.iocoder.yudao.module.wms.controller.admin.productcheck.vo.item.WmsProductCheckItemSaveReqVO.WmsProductCheckItemStockDetailSaveReqVO detail : stockDetailsList) {
+                if (detail.getProjectId() == null || detail.getActualQty() == null) {
+                    continue;
+                }
+
+                // 更新产品库存
+                LambdaUpdateWrapper<WmsProductStockDO> updateWrapper = Wrappers.lambdaUpdate();
+                updateWrapper.eq(WmsProductStockDO::getProductId, item.getProductId())
+                        .eq(WmsProductStockDO::getProjectId, detail.getProjectId())
+                        .set(WmsProductStockDO::getStockQty, detail.getActualQty());
+
+                int updated = productStockMapper.update(null, updateWrapper);
+
+                // 如果没有更新到记录，说明该库存不存在，可以考虑新增
+                if (updated == 0 && detail.getActualQty().compareTo(BigDecimal.ZERO) > 0) {
+                    // 查询是否已存在
+                    WmsProductStockDO existingStock = productStockMapper.selectByProductIdAndProjectId(
+                            item.getProductId(), detail.getProjectId());
+                    if (existingStock == null) {
+                        // 新增库存记录
+                        WmsProductStockDO newStock = new WmsProductStockDO();
+                        newStock.setProductId(item.getProductId());
+                        newStock.setProjectId(detail.getProjectId());
+                        newStock.setStockQty(detail.getActualQty());
+                        productStockMapper.insert(newStock);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("更新产品库存失败, itemId: {}, error: {}", item.getId(), e.getMessage());
+        }
     }
 
     @Override
@@ -324,7 +391,7 @@ public class WmsProductCheckServiceImpl implements WmsProductCheckService {
                 respVO.setSpec1(product.getSpec1());
                 respVO.setSpec2(product.getSpec2());
                 respVO.setSpec3(product.getSpec3());
-                
+
                 // 填充单位名称
                 if (product.getUnitId() != null) {
                     WmsUnitDO unit = unitMapper.selectById(product.getUnitId());
@@ -332,6 +399,18 @@ public class WmsProductCheckServiceImpl implements WmsProductCheckService {
                         respVO.setUnitName(unit.getName());
                     }
                 }
+            }
+        }
+
+        // 解析库存明细
+        if (item.getStockDetails() != null && !item.getStockDetails().isEmpty()) {
+            try {
+                List<cn.iocoder.yudao.module.wms.controller.admin.productcheck.vo.item.WmsProductCheckItemRespVO.WmsProductCheckItemStockDetailRespVO> stockDetailsList =
+                    cn.iocoder.yudao.framework.common.util.json.JsonUtils.parseArray(item.getStockDetails(),
+                        cn.iocoder.yudao.module.wms.controller.admin.productcheck.vo.item.WmsProductCheckItemRespVO.WmsProductCheckItemStockDetailRespVO.class);
+                respVO.setStockDetails(stockDetailsList);
+            } catch (Exception e) {
+                log.error("解析库存明细失败, itemId: {}, error: {}", item.getId(), e.getMessage());
             }
         }
 
@@ -351,6 +430,12 @@ public class WmsProductCheckServiceImpl implements WmsProductCheckService {
                 (itemReq.getActualQty().subtract(itemReq.getBookQty())));
         item.setRemark(itemReq.getRemark());
         item.setStatus(1);
+
+        // 保存库存明细JSON
+        if (CollUtil.isNotEmpty(itemReq.getStockDetails())) {
+            item.setStockDetails(cn.iocoder.yudao.framework.common.util.json.JsonUtils.toJsonString(itemReq.getStockDetails()));
+        }
+
         // 注意：productName 和 unitName 不保存到 DO，只在转换 RespVO 时关联查询
 
         return item;

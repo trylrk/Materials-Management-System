@@ -487,6 +487,14 @@ var _default = {
         this.refreshBOM();
       }
     },
+    adjustProductQty: function adjustProductQty(delta) {
+      var qty = parseFloat(this.formData.productQty) || 0;
+      var newQty = Math.max(1, qty + delta);
+      this.formData.productQty = newQty.toString();
+      if (this.formData.outMode === 2) {
+        this.refreshBOM();
+      }
+    },
     removeItem: function removeItem(index) {
       this.formData.items.splice(index, 1);
     },

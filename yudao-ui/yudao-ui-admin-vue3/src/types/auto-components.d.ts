@@ -168,6 +168,7 @@ declare module 'vue' {
     ProductOutForm: typeof import('./../views/wms/productOut/ProductOutForm.vue')['default']
     ProductSelectDialog: typeof import('./../views/wms/product/components/ProductSelectDialog.vue')['default']
     ProductStockDetail: typeof import('./../views/wms/product/ProductStockDetail.vue')['default']
+    ProductStockDetailDialog: typeof import('./../views/wms/product/ProductStockDetailDialog.vue')['default']
     ProductStockDetailSimple: typeof import('./../views/wms/product/ProductStockDetailSimple.vue')['default']
     ProductTransfer: typeof import('./../views/wms/product/ProductTransfer.vue')['default']
     Project: typeof import('./../api/wms/project/index.ts')['default']

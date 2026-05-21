@@ -375,16 +375,10 @@ var _default = {
       }, 0);
       this.unallocatedStock = Math.max(0, this.totalStock - this.allocatedStock);
     },
-    onStockInput: function onStockInput(e) {
-      this.stockInput = e.detail.value || '0';
-      this.calculateStats();
-    },
     toggleAllocation: function toggleAllocation() {
       this.showAllocation = !this.showAllocation;
     },
-    onAllocationChange: function onAllocationChange(index) {
-      this.calculateStats();
-    },
+    onAllocationChange: function onAllocationChange(index) {},
     showProjectPicker: function showProjectPicker() {
       var _this2 = this;
       return (0, _asyncToGenerator2.default)( /*#__PURE__*/_regenerator.default.mark(function _callee2() {

@@ -403,7 +403,7 @@
   color: #64748b;
 }
 .btn-confirm.data-v-0695c0de {
-  flex: 2;
+  flex: 1;
   height: 88rpx;
   background: linear-gradient(135deg, #0ea5e9, #2563eb);
   border-radius: 44rpx;
@@ -542,6 +542,11 @@
   width: 32rpx;
   height: 32rpx;
 }
+.option-arrow.data-v-0695c0de {
+  font-size: 40rpx;
+  color: #94a3b8;
+  line-height: 1;
+}
 .rotate-180.data-v-0695c0de {
   -webkit-transform: rotate(180deg);
           transform: rotate(180deg);
@@ -593,6 +598,19 @@
   flex-direction: column;
   gap: 12rpx;
 }
+.stock-detail-header.data-v-0695c0de {
+  display: flex;
+  justify-content: space-between;
+  padding: 8rpx 16rpx;
+  background-color: #f1f5f9;
+  border-radius: 8rpx;
+}
+.stock-detail-header-text.data-v-0695c0de {
+  font-size: 22rpx;
+  color: #64748b;
+  font-weight: 600;
+  text-align: center;
+}
 .stock-detail-item.data-v-0695c0de {
   display: flex;
   justify-content: space-between;
@@ -603,11 +621,12 @@
   border: 1rpx solid #e2e8f0;
 }
 .stock-detail-project.data-v-0695c0de {
+  flex: 1;
   display: flex;
   flex-direction: column;
 }
 .stock-detail-project-name.data-v-0695c0de {
-  font-size: 26rpx;
+  font-size: 24rpx;
   color: #1e293b;
 }
 .stock-detail-project-code.data-v-0695c0de {
@@ -618,9 +637,17 @@
 .stock-detail-qty.data-v-0695c0de {
   display: flex;
   align-items: baseline;
+  justify-content: center;
+  min-width: 120rpx;
+}
+.stock-detail-qty-readonly.data-v-0695c0de {
+  padding-right: 20rpx;
+}
+.stock-detail-qty-input.data-v-0695c0de {
+  justify-content: center;
 }
 .stock-detail-qty-value.data-v-0695c0de {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: bold;
   color: #3b82f6;
 }
@@ -628,4 +655,73 @@
   font-size: 22rpx;
   color: #64748b;
   margin-left: 8rpx;
+}
+.stock-detail-input.data-v-0695c0de {
+  width: 100rpx;
+  height: 52rpx;
+  font-size: 26rpx;
+  font-weight: bold;
+  color: #1e293b;
+  text-align: center;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 8rpx;
+  padding: 0 8rpx;
+  background-color: #ffffff;
+}
+.stock-detail-input.data-v-0695c0de:disabled {
+  background-color: #f8fafc;
+  color: #94a3b8;
+}
+.diff-positive.data-v-0695c0de {
+  color: #22c55e;
+}
+.diff-negative.data-v-0695c0de {
+  color: #ef4444;
+}
+.diff-zero.data-v-0695c0de {
+  color: #64748b;
+}
+.quantity-value-bold.data-v-0695c0de {
+  font-weight: 700;
+}
+.qty-stepper.data-v-0695c0de {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+.qty-btn.data-v-0695c0de {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background-color: #3b82f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qty-btn-minus.data-v-0695c0de {
+  background-color: #f1f5f9;
+  border: 1rpx solid #e2e8f0;
+}
+.qty-btn-plus.data-v-0695c0de {
+  background-color: #3b82f6;
+}
+.qty-btn-text.data-v-0695c0de {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #ffffff;
+  line-height: 1;
+}
+.qty-btn-minus .qty-btn-text.data-v-0695c0de {
+  color: #64748b;
+}
+.qty-btn-disabled.data-v-0695c0de {
+  opacity: 0.5;
+}
+.qty-value.data-v-0695c0de {
+  font-size: 26rpx;
+  font-weight: bold;
+  color: #1e293b;
+  min-width: 60rpx;
+  text-align: center;
 }

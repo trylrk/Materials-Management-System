@@ -9,6 +9,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Schema(description = "管理后台 - 产品盘点单明细 Response VO")
 @Data
@@ -70,5 +71,27 @@ public class WmsProductCheckItemRespVO {
     @Schema(description = "创建时间", example = "2024-04-10 09:00:00")
     @ExcelIgnore
     private LocalDateTime createTime;
+
+    @Schema(description = "库存明细列表", example = "95.000")
+    @ExcelIgnore
+    private List<WmsProductCheckItemStockDetailRespVO> stockDetails;
+
+    @Schema(description = "管理后台 - 产品盘点单明细库存明细 Response VO")
+    @Data
+    public static class WmsProductCheckItemStockDetailRespVO {
+
+        @Schema(description = "项目ID", example = "1")
+        private Long projectId;
+
+        @Schema(description = "项目名称", example = "项目A")
+        private String projectName;
+
+        @Schema(description = "库存数量", example = "100.000")
+        private BigDecimal stockQty;
+
+        @Schema(description = "实际数量", example = "95.000")
+        private BigDecimal actualQty;
+
+    }
 
 }

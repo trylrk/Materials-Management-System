@@ -29,7 +29,11 @@
             <el-table-column type="expand" width="1">
               <template #default="{ row }">
                 <div v-if="expandedRowKeys.includes(row.productId) && row.productId" class="p-10px bg-gray-light">
-                  <ProductStockDetailSimple :product="getProductById(row.productId)" />
+                  <ProductStockDetailSimple
+                    :ref="(el) => setStockDetailRef(row.productId, el)"
+                    :product="getProductById(row.productId)"
+                    @update="() => updateRowActualQty(row)"
+                  />
                 </div>
               </template>
             </el-table-column>
@@ -56,15 +60,9 @@
                 <span>{{ row.bookQty ?? 0 }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="实际库存" prop="actualQty" width="120" align="center">
+            <el-table-column label="实际库存" prop="actualQty" width="100" align="center">
               <template #default="{ row }">
-                <el-input-number
-                  v-model="row.actualQty"
-                  :min="0"
-                  :precision="2"
-                  controls-position="right"
-                  class="!w-full"
-                />
+                <span class="font-bold">{{ getActualQtySum(row) }}</span>
               </template>
             </el-table-column>
             <el-table-column label="差异数量" width="80" align="center">
@@ -129,6 +127,37 @@ const formRules = reactive({
 })
 
 const emit = defineEmits(['success'])
+
+const stockDetailRefs = ref<Map<number, any>>(new Map())
+
+const setStockDetailRef = (productId: number, el: any) => {
+  if (el) {
+    stockDetailRefs.value.set(productId, el)
+  } else {
+    stockDetailRefs.value.delete(productId)
+  }
+}
+
+const getActualQtySum = (row: any) => {
+  const ref = stockDetailRefs.value.get(row.productId)
+  if (ref && ref.stockList) {
+    const list = ref.stockList.value || ref.stockList
+    if (Array.isArray(list)) {
+      return list.reduce((sum: number, item: any) => sum + (item.actualQty || 0), 0)
+    }
+  }
+  return row.actualQty || 0
+}
+
+const updateRowActualQty = (row: any) => {
+  const ref = stockDetailRefs.value.get(row.productId)
+  if (ref && ref.stockList) {
+    const list = ref.stockList.value || ref.stockList
+    if (Array.isArray(list)) {
+      row.actualQty = list.reduce((sum: number, item: any) => sum + (item.actualQty || 0), 0)
+    }
+  }
+}
 
 const getProductLabel = (item: any) => {
   let label = item.name || ''
@@ -255,6 +284,20 @@ const submitForm = async (isConfirm: boolean) => {
     const item = formData.value.items[i]
     if (!item.productId) {
       return message.error(`第 ${i + 1} 行请选择产品`)
+    }
+
+    const ref = stockDetailRefs.value.get(item.productId)
+    if (ref && ref.stockList) {
+      const list = ref.stockList.value || ref.stockList
+      if (Array.isArray(list)) {
+        item.stockDetails = list.map((stockItem: any) => ({
+          projectId: stockItem.projectId,
+          projectName: stockItem.projectName,
+          stockQty: stockItem.stockQty,
+          actualQty: stockItem.actualQty
+        }))
+        item.actualQty = list.reduce((sum: number, stockItem: any) => sum + (stockItem.actualQty || 0), 0)
+      }
     }
   }
 

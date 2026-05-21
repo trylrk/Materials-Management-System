@@ -82,9 +82,7 @@
 
                   <view class="material-action">
                     <view class="delete-btn" @click.stop="removeItem(index)">
-                      <svg class="icon-xs" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                      </svg>
+                      <text class="delete-icon-text">✕</text>
                     </view>
                   </view>
                 </view>
@@ -109,9 +107,7 @@
             </view>
 
             <view v-else class="empty-items-card" @click="openMaterialPicker">
-              <svg class="empty-icon" fill="none" stroke="#cbd5e1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-              </svg>
+              <text class="empty-icon-text">+</text>
               <text class="empty-items-text">点击选择需要盘点的材料</text>
             </view>
 
@@ -158,9 +154,7 @@
           <text class="btn-save-text">保存草稿</text>
         </view>
         <view class="btn-confirm" hover-class="btn-confirm-hover" @click="handleSave(true)">
-          <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-          </svg>
+          <text class="btn-confirm-icon">✓</text>
           <text class="btn-confirm-text">确认盘点</text>
         </view>
       </view>
@@ -179,9 +173,7 @@
 
       <view class="modal-search-wrap">
         <view class="search-box">
-          <svg class="icon-xs" fill="none" stroke="#94a3b8" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-          </svg>
+          <text class="search-icon-text">🔍</text>
           <input class="modal-search-input" v-model="searchKeyword" placeholder="搜索材料名称或规格" />
         </view>
       </view>
@@ -250,8 +242,14 @@ export default {
     }
   },
   onLoad(options) {
-    const today = parseTime(new Date(), '{y}-{m}-{d}')
-    this.formData.checkDate = today
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+    const hours = String(now.getHours()).padStart(2, '0')
+    const minutes = String(now.getMinutes()).padStart(2, '0')
+    const seconds = String(now.getSeconds()).padStart(2, '0')
+    this.formData.checkDate = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
 
     if (options.id) {
       this.id = options.id
@@ -388,7 +386,7 @@ export default {
 
       try {
         const dateStr = this.formData.checkDate.replace(/-/g, '/')
-        const timestamp = new Date(dateStr + ' 00:00:00').getTime()
+        const timestamp = new Date(dateStr).getTime()
 
         const submitData = {
           ...this.formData,
@@ -852,6 +850,7 @@ export default {
   width: 100%;
   height: 80rpx;
   background-color: #f8fafc;
+  border: 2rpx solid #e2e8f0;
   border-radius: 16rpx;
   padding: 0 24rpx;
   font-size: 26rpx;
@@ -996,6 +995,10 @@ export default {
 .btn-confirm-text {
   font-size: 30rpx;
   font-weight: 700;
+}
+
+.btn-confirm-icon {
+  font-size: 32rpx;
 }
 
 .modal-mask {
